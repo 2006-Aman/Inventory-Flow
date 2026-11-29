@@ -299,7 +299,7 @@ const startServer = async () => {
 
     serverInstance = app.listen(PORT, () => {
         console.log(`🚀 InventoryIQ Backend running on http://localhost:${PORT}`);
-        console.log(`🌐 Serving Phase 1 UI at http://localhost:${PORT}/dashboard.html`);
+        console.log(`🌐 Serving Phase 1 UI at http://localhost:${PORT}`);
     });
 };
 
