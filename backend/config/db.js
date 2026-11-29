@@ -1,9 +1,8 @@
 const mongoose = require('mongoose');
 
 let mongoMemoryServerInstance = null;
-
 const connectDB = async () => {
-    const specifiedUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/inventory_flow_db';
+    const specifiedUri = process.env.MONGO_URI;
 
     // 1. First attempt to connect to specified MONGO_URI
     try {

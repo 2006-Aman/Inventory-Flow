@@ -28,7 +28,7 @@ const seedInitialData = async () => {
         // 1. Seed Demo Admin & User
         let demoUser = await User.findOne({ email: 'demo@inventoryflow.com' });
         if (!demoUser) {
-            await User.create({
+            demoUser = await User.create({
                 firstName: 'Aman',
                 lastName: 'Sharma',
                 name: 'Aman Sharma',
@@ -40,7 +40,7 @@ const seedInitialData = async () => {
 
         let adminUser = await User.findOne({ email: 'admin@inventoryflow.com' });
         if (!adminUser) {
-            await User.create({
+            adminUser = await User.create({
                 firstName: 'Admin',
                 lastName: 'User',
                 name: 'Admin User',
@@ -201,10 +201,12 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+    const mongoose = require('mongoose');
     res.status(200).json({
         status: 'UP',
         server: 'InventoryIQ Phase 1 + Phase 2 Backend',
-        database: 'MongoDB Active',
+        database: mongoose.connection.name || 'inventory_flow_db',
+        host: mongoose.connection.host || 'unknown',
         timestamp: new Date().toISOString()
     });
 });
@@ -232,6 +234,16 @@ app.use('/categories', categoryRoutes);
 app.use('/forecast', forecastRoutes);
 app.use('/users', userRoutes);
 
+// Singular aliases (supports both /user and /users in Thunder Client / Postman)
+app.use('/api/user', userRoutes);
+app.use('/user', userRoutes);
+app.use('/api/product', productRoutes);
+app.use('/product', productRoutes);
+app.use('/api/sale', saleRoutes);
+app.use('/sale', saleRoutes);
+app.use('/api/category', categoryRoutes);
+app.use('/category', categoryRoutes);
+
 // Root API documentation endpoint
 app.get('/api', (req, res) => {
     res.status(200).json({
@@ -249,14 +261,17 @@ app.get('/api', (req, res) => {
     });
 });
 
-// Serve Phase 1 Web Application Directly
-const phase01Path = path.join(__dirname, '..', 'phase01');
-if (fs.existsSync(phase01Path)) {
-    app.use(express.static(phase01Path));
+// Serve Frontend Web Application Directly
+const frontendPath = fs.existsSync(path.join(__dirname, '..', 'frontend'))
+    ? path.join(__dirname, '..', 'frontend')
+    : path.join(__dirname, '..', 'phase01');
+
+if (fs.existsSync(frontendPath)) {
+    app.use(express.static(frontendPath));
 
     // Redirect root to dashboard.html if index.html is requested or root
     app.get('/', (req, res) => {
-        res.sendFile(path.join(phase01Path, 'dashboard.html'));
+        res.sendFile(path.join(frontendPath, 'dashboard.html'));
     });
 }
 
@@ -269,7 +284,11 @@ app.use((req, res, next) => {
         });
     }
     // Fallback to dashboard for client side navigation
-    res.sendFile(path.join(phase01Path, 'dashboard.html'));
+    if (fs.existsSync(frontendPath)) {
+        res.sendFile(path.join(frontendPath, 'dashboard.html'));
+    } else {
+        res.status(404).send('Frontend not found');
+    }
 });
 
 // Central Error Handler Middleware
