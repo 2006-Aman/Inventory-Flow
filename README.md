@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="phase01/assets/logo.svg" alt="InventoryIQ Logo" width="80" />
+  <img src="CE-1/assets/logo.svg" alt="InventoryIQ Logo" width="80" />
 </p>
 
 <h1 align="center">📦 InventoryIQ — AI-Powered Inventory & Reorder Intelligence System</h1>
