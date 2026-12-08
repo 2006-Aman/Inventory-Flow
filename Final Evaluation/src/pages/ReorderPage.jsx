@@ -261,7 +261,14 @@ export default function ReorderPage() {
                         <div className="status-cell-wrapper">
                           <span className={`status-pill ${pillClass}`}>{pillText}</span>
                           {item.daysUntilStockout !== null && item.daysUntilStockout !== undefined && (
-                            <span className="status-sub-text">{item.daysUntilStockout}d left</span>
+                            <span className="status-sub-text">
+                              {(() => {
+                                const d = Math.max(0, Math.round(Number(item.daysUntilStockout)));
+                                return d === 0
+                                  ? 'Immediate restock'
+                                  : `~${d} ${d === 1 ? 'day' : 'days'} left`;
+                              })()}
+                            </span>
                           )}
                         </div>
                       </td>

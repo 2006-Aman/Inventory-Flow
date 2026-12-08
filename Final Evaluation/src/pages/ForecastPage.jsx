@@ -405,12 +405,14 @@ export default function ForecastPage() {
                   const stock = Number(r.currentStock ?? 0);
                   const rop = Number(r.reorderPoint ?? 0);
                   const avg = Number(r.averageDailyDemand ?? 0);
-                  const daysOut =
+                  const daysVal =
                     r.daysUntilStockout !== undefined && r.daysUntilStockout !== null
-                      ? `${r.daysUntilStockout}d`
+                      ? Math.max(0, Math.round(Number(r.daysUntilStockout)))
                       : avg > 0
-                        ? `${Math.floor(stock / avg)}d`
-                        : '∞';
+                        ? Math.floor(stock / avg)
+                        : null;
+                  const daysOut =
+                    daysVal === null ? '∞' : `${daysVal} ${daysVal === 1 ? 'day' : 'days'}`;
                   return (
                     <tr key={r.productId || r.sku || r.productName}>
                       <td>

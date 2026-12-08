@@ -223,10 +223,11 @@
 
 .reorder-page .status-pill {
   display: inline-block;
-  padding: 3px 12px;
+  padding: 4px 12px;
   border-radius: 9999px;
   font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .reorder-page .status-pill.outofstock {
@@ -256,6 +257,7 @@
 .reorder-page .status-sub-text {
   font-size: 11px;
   color: #64748b;
+  white-space: nowrap;
 }
 
 .reorder-page .btn-restock {
@@ -270,6 +272,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .reorder-page .empty-state {
