@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { CheckCircle, Printer, Receipt } from '@phosphor-icons/react';
 import logoSvg from '../assets/logo.svg';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -37,7 +38,7 @@ export default function InvoiceModal({ sale, product, onClose }) {
   const subtotal = lineTotal / (1 + taxRate / 100);
   const taxAmount = lineTotal - subtotal;
 
-  return (
+  return createPortal(
     <div className="invoice-modal-overlay" onClick={onClose}>
       <div className="invoice-modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="invoice-modal-header">
@@ -145,6 +146,7 @@ export default function InvoiceModal({ sale, product, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

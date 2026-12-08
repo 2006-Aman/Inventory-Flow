@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowsClockwise,
@@ -635,210 +636,214 @@ export default function InventoryPage() {
         </section>
 
         {/* EDIT PRODUCT MODAL */}
-        {editingProduct && (
-          <div
-            className="modal-backdrop active"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeEditModal();
-            }}
-          >
-            <div className="modal">
-              <div className="modal-head">
-                <h3>Edit Product</h3>
-                <button type="button" className="modal-close" onClick={closeEditModal}>
-                  &times;
-                </button>
-              </div>
-              <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
-                <div className="modal-body">
-                  <datalist id="edit-category-list">
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat} />
-                    ))}
-                  </datalist>
+        {editingProduct &&
+          createPortal(
+            <div
+              className="modal-backdrop active"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeEditModal();
+              }}
+            >
+              <div className="modal">
+                <div className="modal-head">
+                  <h3>Edit Product</h3>
+                  <button type="button" className="modal-close" onClick={closeEditModal}>
+                    &times;
+                  </button>
+                </div>
+                <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+                  <div className="modal-body">
+                    <datalist id="edit-category-list">
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat} />
+                      ))}
+                    </datalist>
 
-                  {editMsg.text && (
-                    <div className={`inventory-message ${editMsg.type}`} style={{ marginBottom: 4 }}>
-                      {editMsg.text}
-                    </div>
-                  )}
+                    {editMsg.text && (
+                      <div className={`inventory-message ${editMsg.type}`} style={{ marginBottom: 4 }}>
+                        {editMsg.text}
+                      </div>
+                    )}
 
-                  <div className="form-grid2">
-                    <div className="field full-width">
-                      <label>Product Name</label>
-                      <input
-                        type="text"
-                        value={editForm.name || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>SKU</label>
-                      <input
-                        type="text"
-                        value={editForm.sku || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, sku: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Barcode</label>
-                      <input
-                        type="text"
-                        value={editForm.barcode || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, barcode: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Category</label>
-                      <input
-                        type="text"
-                        list="edit-category-list"
-                        value={editForm.category || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Supplier</label>
-                      <input
-                        type="text"
-                        value={editForm.supplier || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, supplier: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Cost Price (₹)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={editForm.costPrice ?? 0}
-                        onChange={(e) => setEditForm((f) => ({ ...f, costPrice: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Selling Price (₹)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={editForm.sellingPrice ?? 0}
-                        onChange={(e) => setEditForm((f) => ({ ...f, sellingPrice: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Stock Quantity</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editForm.stock ?? 0}
-                        onChange={(e) => setEditForm((f) => ({ ...f, stock: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
-                      <label>Safety Stock Buffer</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editForm.safetyStock ?? 0}
-                        onChange={(e) => setEditForm((f) => ({ ...f, safetyStock: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field full-width">
-                      <label>Supplier Lead Time (Days)</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={editForm.leadTime ?? 7}
-                        onChange={(e) => setEditForm((f) => ({ ...f, leadTime: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field full-width">
-                      <label>Product Image (Optional Upload)</label>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div className="product-thumb-box" style={{ width: 44, height: 44 }}>
-                          {editImagePreview ? (
-                            <img src={editImagePreview} alt="Preview" />
-                          ) : (
-                            <ImageIcon size={18} />
-                          )}
+                    <div className="form-grid2">
+                      <div className="field full-width">
+                        <label>Product Name</label>
+                        <input
+                          type="text"
+                          value={editForm.name || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>SKU</label>
+                        <input
+                          type="text"
+                          value={editForm.sku || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, sku: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Barcode</label>
+                        <input
+                          type="text"
+                          value={editForm.barcode || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, barcode: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Category</label>
+                        <input
+                          type="text"
+                          list="edit-category-list"
+                          value={editForm.category || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Supplier</label>
+                        <input
+                          type="text"
+                          value={editForm.supplier || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, supplier: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Cost Price (₹)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={editForm.costPrice ?? 0}
+                          onChange={(e) => setEditForm((f) => ({ ...f, costPrice: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Selling Price (₹)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={editForm.sellingPrice ?? 0}
+                          onChange={(e) => setEditForm((f) => ({ ...f, sellingPrice: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Stock Quantity</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={editForm.stock ?? 0}
+                          onChange={(e) => setEditForm((f) => ({ ...f, stock: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Safety Stock Buffer</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={editForm.safetyStock ?? 0}
+                          onChange={(e) => setEditForm((f) => ({ ...f, safetyStock: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field full-width">
+                        <label>Supplier Lead Time (Days)</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={editForm.leadTime ?? 7}
+                          onChange={(e) => setEditForm((f) => ({ ...f, leadTime: e.target.value }))}
+                        />
+                      </div>
+                      <div className="field full-width">
+                        <label>Product Image (Optional Upload)</label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          <div className="product-thumb-box" style={{ width: 44, height: 44 }}>
+                            {editImagePreview ? (
+                              <img src={editImagePreview} alt="Preview" />
+                            ) : (
+                              <ImageIcon size={18} />
+                            )}
+                          </div>
+                          <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" onChange={handleEditImageChange} />
                         </div>
-                        <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" onChange={handleEditImageChange} />
+                      </div>
+                      <div className="field full-width">
+                        <label>Description</label>
+                        <textarea
+                          rows="3"
+                          value={editForm.description || ''}
+                          onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                        />
                       </div>
                     </div>
+                  </div>
+                  <div className="modal-foot">
+                    <button type="button" className="btn btn-outline" onClick={closeEditModal}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-gradient" disabled={editSaving}>
+                      <Check size={16} /> {editSaving ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>,
+            document.body
+          )}
+
+        {/* UPDATE STOCK LEVEL MODAL */}
+        {stockProduct &&
+          createPortal(
+            <div
+              className="modal-backdrop active"
+              id="stock-modal"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeStockModal();
+              }}
+            >
+              <div className="modal modal-sm">
+                <div className="modal-head">
+                  <h3>Update Stock Level</h3>
+                  <button type="button" className="modal-close" onClick={closeStockModal}>
+                    &times;
+                  </button>
+                </div>
+                <form onSubmit={handleSaveStock}>
+                  <div className="modal-body">
+                    {stockMsg.text && (
+                      <div className={`inventory-message ${stockMsg.type}`} style={{ marginBottom: 4 }}>
+                        {stockMsg.text}
+                      </div>
+                    )}
+
+                    <p className="stock-info-text">
+                      {stockProduct.name || 'Product'} - currently {stockProduct.stock ?? stockProduct.currentStock ?? 0} in stock (reorder point {stockProduct.reorderPoint ?? 0})
+                    </p>
+
                     <div className="field full-width">
-                      <label>Description</label>
-                      <textarea
-                        rows="3"
-                        value={editForm.description || ''}
-                        onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                      <label>NEW STOCK QUANTITY</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={newStockQty}
+                        onChange={(e) => setNewStockQty(e.target.value)}
                       />
                     </div>
                   </div>
-                </div>
-                <div className="modal-foot">
-                  <button type="button" className="btn btn-outline" onClick={closeEditModal}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn btn-gradient" disabled={editSaving}>
-                    <Check size={16} /> {editSaving ? 'Saving...' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* UPDATE STOCK LEVEL MODAL */}
-        {stockProduct && (
-          <div
-            className="modal-backdrop active"
-            id="stock-modal"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeStockModal();
-            }}
-          >
-            <div className="modal modal-sm">
-              <div className="modal-head">
-                <h3>Update Stock Level</h3>
-                <button type="button" className="modal-close" onClick={closeStockModal}>
-                  &times;
-                </button>
-              </div>
-              <form onSubmit={handleSaveStock}>
-                <div className="modal-body">
-                  {stockMsg.text && (
-                    <div className={`inventory-message ${stockMsg.type}`} style={{ marginBottom: 4 }}>
-                      {stockMsg.text}
-                    </div>
-                  )}
-
-                  <p className="stock-info-text">
-                    {stockProduct.name || 'Product'} - currently {stockProduct.stock ?? stockProduct.currentStock ?? 0} in stock (reorder point {stockProduct.reorderPoint ?? 0})
-                  </p>
-
-                  <div className="field full-width">
-                    <label>NEW STOCK QUANTITY</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={newStockQty}
-                      onChange={(e) => setNewStockQty(e.target.value)}
-                    />
+                  <div className="modal-foot">
+                    <button type="button" className="btn btn-outline" onClick={closeStockModal}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-gradient" disabled={stockSaving}>
+                      <Check size={16} /> {stockSaving ? 'Updating...' : 'Update Stock'}
+                    </button>
                   </div>
-                </div>
-                <div className="modal-foot">
-                  <button type="button" className="btn btn-outline" onClick={closeStockModal}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn btn-gradient" disabled={stockSaving}>
-                    <Check size={16} /> {stockSaving ? 'Updating...' : 'Update Stock'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+                </form>
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
     </MainLayout>
   );

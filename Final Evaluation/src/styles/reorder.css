@@ -327,3 +327,16 @@ body.theme-light .reorder-page .reorder-table td {
   color: #0f172a;
   border-bottom-color: #f1f5f9;
 }
+
+.reorder-modal-backdrop.modal-backdrop {
+  opacity: 1;
+  visibility: visible;
+  z-index: 10000;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.reorder-modal-backdrop .modal {
+  transform: scale(1);
+}

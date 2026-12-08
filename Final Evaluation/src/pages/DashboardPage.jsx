@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Bar, Doughnut, Line, Radar } from 'react-chartjs-2';
 import {
@@ -1030,50 +1031,52 @@ export default function DashboardPage() {
         </footer>
       </div>
 
-      {restockProduct && (
-        <div className="modal-overlay" onClick={() => setRestockProduct(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>
-                <PlusCircle size={18} /> Restock Product Inventory
-              </h3>
-              <button type="button" className="modal-close" onClick={() => setRestockProduct(null)}>
-                &times;
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="modal-prod-title">{restockProduct.name}</p>
-              <p className="modal-prod-sub">
-                Current Stock: {getProductStock(restockProduct)} | Reorder Point: {getProductRop(restockProduct)}
-              </p>
-              <div className="field">
-                <label htmlFor="restockAddQty">Units to Add / Restock</label>
-                <input
-                  type="number"
-                  id="restockAddQty"
-                  min="1"
-                  step="1"
-                  value={restockQty}
-                  onChange={(e) => setRestockQty(e.target.value)}
-                />
+      {restockProduct &&
+        createPortal(
+          <div className="modal-backdrop active" onClick={() => setRestockProduct(null)}>
+            <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <h3>
+                  <PlusCircle size={18} /> Restock Product Inventory
+                </h3>
+                <button type="button" className="modal-close" onClick={() => setRestockProduct(null)}>
+                  &times;
+                </button>
+              </div>
+              <div className="modal-body">
+                <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>{restockProduct.name}</p>
+                <p className="stock-info-text">
+                  Current Stock: {getProductStock(restockProduct)} | Reorder Point: {getProductRop(restockProduct)}
+                </p>
+                <div className="field full-width">
+                  <label htmlFor="restockAddQty">Units to Add / Restock</label>
+                  <input
+                    type="number"
+                    id="restockAddQty"
+                    min="1"
+                    step="1"
+                    value={restockQty}
+                    onChange={(e) => setRestockQty(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="modal-foot">
+                <button type="button" className="btn btn-outline" onClick={() => setRestockProduct(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-gradient"
+                  disabled={restockSaving}
+                  onClick={handleConfirmRestock}
+                >
+                  {restockSaving ? 'Updating...' : 'Confirm Restock'}
+                </button>
               </div>
             </div>
-            <div className="modal-foot">
-              <button type="button" className="btn-cancel" onClick={() => setRestockProduct(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-save"
-                disabled={restockSaving}
-                onClick={handleConfirmRestock}
-              >
-                {restockSaving ? 'Updating...' : 'Confirm Restock'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </MainLayout>
   );
 }

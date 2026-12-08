@@ -76,11 +76,9 @@ html.theme-light, body.theme-light {
 @keyframes contentSmoothFadeIn {
     from {
         opacity: 0.92;
-        transform: translateY(3px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
     }
 }
 
@@ -352,7 +350,10 @@ a.btn-save {
     background: #0284c7 !important;
     color: #ffffff !important;
     border: 1px solid #0369a1 !important;
+    padding: 10px 22px;
+    font-size: 13.5px;
     font-weight: 600 !important;
+    cursor: pointer;
     box-shadow: none !important;
     transition: all 0.2s ease !important;
 }
@@ -383,7 +384,10 @@ a.btn-secondary-dark {
     background: #111827 !important;
     color: #94a3b8 !important;
     border: 1px solid #1f2937 !important;
+    padding: 10px 22px;
+    font-size: 13.5px;
     font-weight: 600 !important;
+    cursor: pointer;
     transition: all 0.2s ease !important;
 }
 

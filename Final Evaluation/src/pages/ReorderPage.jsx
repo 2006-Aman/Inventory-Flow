@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ChartLine,
@@ -99,10 +100,11 @@ export default function ReorderPage() {
     const qty = Number(addQty);
     if (!Number.isFinite(qty) || qty <= 0) return;
 
+    const targetId = activeProduct.productId || activeProduct.id || activeProduct._id || activeProduct.sku;
     const newStock = Number(activeProduct.currentStock ?? 0) + qty;
     try {
       setSaving(true);
-      await updateProduct(activeProduct.productId, {
+      await updateProduct(targetId, {
         currentStock: newStock,
         stock: newStock
       });
@@ -297,48 +299,50 @@ export default function ReorderPage() {
         </div>
       </div>
 
-      {activeProduct && (
-        <div className="modal-backdrop" onClick={() => setActiveProduct(null)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>Update Stock Level</h3>
-              <button type="button" className="modal-close" onClick={() => setActiveProduct(null)}>
-                &times;
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="stock-info-text">
-                <strong>{activeProduct.productName}</strong> — Current Stock:{' '}
-                {activeProduct.currentStock ?? 0} | Reorder Point: {activeProduct.reorderPoint ?? 0}
-              </p>
-              <div className="field">
-                <label htmlFor="stockAddQuantity">Units to Restock / Add</label>
-                <input
-                  id="stockAddQuantity"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={addQty}
-                  onChange={(e) => setAddQty(e.target.value)}
-                />
+      {activeProduct &&
+        createPortal(
+          <div className="modal-backdrop active reorder-modal-backdrop" onClick={() => setActiveProduct(null)}>
+            <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <h3>Update Stock Level</h3>
+                <button type="button" className="modal-close" onClick={() => setActiveProduct(null)}>
+                  &times;
+                </button>
+              </div>
+              <div className="modal-body">
+                <p className="stock-info-text">
+                  <strong>{activeProduct.productName}</strong> — Current Stock:{' '}
+                  {activeProduct.currentStock ?? 0} | Reorder Point: {activeProduct.reorderPoint ?? 0}
+                </p>
+                <div className="field full-width">
+                  <label htmlFor="stockAddQuantity">Units to Restock / Add</label>
+                  <input
+                    id="stockAddQuantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={addQty}
+                    onChange={(e) => setAddQty(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="modal-foot">
+                <button type="button" className="btn btn-outline" onClick={() => setActiveProduct(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-gradient"
+                  disabled={saving}
+                  onClick={handleSaveRestock}
+                >
+                  {saving ? 'Updating...' : 'Update Stock'}
+                </button>
               </div>
             </div>
-            <div className="modal-foot">
-              <button type="button" className="btn-cancel" onClick={() => setActiveProduct(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-save"
-                disabled={saving}
-                onClick={handleSaveRestock}
-              >
-                {saving ? 'Updating...' : 'Update Stock'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </MainLayout>
   );
 }
