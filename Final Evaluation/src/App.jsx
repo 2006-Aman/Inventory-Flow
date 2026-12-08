@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import ComingSoonPage from './pages/ComingSoonPage.jsx';
+import AddProductPage from './pages/AddProductPage.jsx';
+import InventoryPage from './pages/InventoryPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
@@ -27,7 +29,7 @@ export default function App() {
             path="/inventory"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Inventory" owner="Person 1" sourceFile="inventory.html" />
+                <InventoryPage />
               </ProtectedRoute>
             }
           />
@@ -35,7 +37,7 @@ export default function App() {
             path="/add-product"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Add Product" owner="Person 1" sourceFile="add-product.html" />
+                <AddProductPage />
               </ProtectedRoute>
             }
           />
