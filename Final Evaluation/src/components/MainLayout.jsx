@@ -10,7 +10,7 @@ export default function MainLayout({ title, children }) {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [reorderItems, setReorderItems] = useState([]);
-  const [healthPct, setHealthPct] = useState(74);
+  const [healthPct, setHealthPct] = useState(null);
 
   const loadAlertSummary = useCallback(async () => {
     try {

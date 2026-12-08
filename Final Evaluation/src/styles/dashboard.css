@@ -673,11 +673,15 @@ body {
     box-sizing: border-box;
 }
 
+.dashboard-body .panel-header,
 .panel-header {
-    display: flex;
-    align-items: center;
+    display: flex !important;
+    align-items: flex-start;
     justify-content: space-between;
+    gap: 12px;
     margin-bottom: 16px;
+    border-bottom: none !important;
+    padding-bottom: 0;
 }
 
 .panel-heading {
@@ -693,6 +697,7 @@ body {
 }
 
 .dash-dropdown {
+    flex-shrink: 0;
     background: #070b14;
     color: #cbd5e1;
     border: 1px solid #1c2840;

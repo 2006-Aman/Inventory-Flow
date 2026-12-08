@@ -38,7 +38,7 @@ function getCountdownToMidnight() {
   return `${h}:${m}:${s}`;
 }
 
-export default function Sidebar({ alertCount = 0, healthPct = 74, onCloseMobile }) {
+export default function Sidebar({ alertCount = 0, healthPct = null, onCloseMobile }) {
   const [countdown, setCountdown] = useState(getCountdownToMidnight);
 
   useEffect(() => {
@@ -48,7 +48,9 @@ export default function Sidebar({ alertCount = 0, healthPct = 74, onCloseMobile 
     return () => clearInterval(timer);
   }, []);
 
-  const ringDeg = Math.round((Math.min(100, Math.max(0, healthPct)) / 100) * 360);
+  const numericPct =
+    healthPct === null || healthPct === undefined ? 0 : Math.min(100, Math.max(0, healthPct));
+  const ringDeg = Math.round((numericPct / 100) * 360);
 
   return (
     <aside className="sidebar">
@@ -110,7 +112,9 @@ export default function Sidebar({ alertCount = 0, healthPct = 74, onCloseMobile 
         <div className="engine-body">
           <div className="engine-ring" id="engine-ring" style={{ '--pct': `${ringDeg}deg` }}>
             <div className="engine-ring-inner">
-              <span id="engine-ring-value">{healthPct}%</span>
+              <span id="engine-ring-value">
+                {healthPct === null || healthPct === undefined ? '--' : `${healthPct}%`}
+              </span>
             </div>
           </div>
           <div className="engine-info">
