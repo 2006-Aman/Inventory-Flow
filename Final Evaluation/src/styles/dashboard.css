@@ -937,6 +937,12 @@ body {
     margin-top: 10px;
 }
 
+.bubble-summary-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
 .total-sales-bottom-box .lbl { font-size: 11.5px; color: #64748b; font-weight: 600; }
 .total-sales-bottom-box .val { font-size: 15px; color: #ffffff; font-weight: 800; }
 
@@ -1220,5 +1226,18 @@ body.theme-light .timeline-time {
 
 body.theme-light .panel-footer-link {
     border-top-color: #f1f5f9 !important;
+}
+
+body.theme-light .total-sales-bottom-box {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+body.theme-light .total-sales-bottom-box .lbl {
+    color: #64748b !important;
+}
+
+body.theme-light .total-sales-bottom-box .val {
+    color: #0f172a !important;
 }
 

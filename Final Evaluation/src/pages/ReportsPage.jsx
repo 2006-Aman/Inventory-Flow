@@ -263,7 +263,7 @@ export default function ReportsPage() {
                 }}
               />
             </div>
-            <span className="to-text">TO</span>
+            <span className="to-text">→</span>
             <div className="date-input-group">
               <label htmlFor="toDate"><Calendar size={14} /> TO</label>
               <input
