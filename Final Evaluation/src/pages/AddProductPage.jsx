@@ -3,10 +3,18 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CaretDown, CaretUp, Image as ImageIcon, UploadSimple, X } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
 import { resolveAssetUrl } from '../api/apiClient.js';
-import { createCategory, getCategories } from '../api/categoryApi.js';
-import { createProduct, getProductById, getProducts, updateProduct } from '../api/productApi.js';
-import { formatDateTime, getCurrencySymbol } from '../utils/helpers.js';
-import { calculateReorderPoint, calculateStockStatus } from '../utils/reorderPoint.js';
+import { createCategory } from '../api/categoryApi.js';
+import { createProduct, getProductById, updateProduct } from '../api/productApi.js';
+import { useData } from '../context/DataContext.jsx';
+import { getCurrencySymbol } from '../utils/helpers.js';
+import {
+  buildProductPayload,
+  getEntityId,
+  getProductLeadTime,
+  getProductPrice,
+  getProductStock,
+  validateProductImage
+} from '../utils/inventoryHelpers.js';
 import '../styles/addProduct.css';
 
 const DEFAULT_CATEGORIES = [
@@ -22,24 +30,23 @@ const DEFAULT_CATEGORIES = [
   'Home & Kitchen'
 ];
 
+const SKU_PREFIXES = {
+  ELECTRONICS: 'ELE',
+  GROCERIES: 'GROC',
+  'FROZEN FOODS': 'FRZ',
+  'PERSONAL CARE': 'PCAR',
+  ACCESSORIES: 'ACC',
+  'OFFICE SUPPLIES': 'OFF',
+  DAIRY: 'DAIRY',
+  BEVERAGES: 'BEV',
+  SNACKS: 'SNA',
+  'HOME & KITCHEN': 'HOME'
+};
+
 function generateCategorySku(categoryName) {
-  if (!categoryName || !categoryName.trim()) {
-    return 'PRD-0001';
-  }
+  if (!categoryName || !categoryName.trim()) return 'PRD-0001';
   const cleanCat = categoryName.trim().toUpperCase();
-  const prefixMap = {
-    ELECTRONICS: 'ELE',
-    GROCERIES: 'GROC',
-    'FROZEN FOODS': 'FRZ',
-    'PERSONAL CARE': 'PCAR',
-    ACCESSORIES: 'ACC',
-    'OFFICE SUPPLIES': 'OFF',
-    DAIRY: 'DAIRY',
-    BEVERAGES: 'BEV',
-    SNACKS: 'SNA',
-    'HOME & KITCHEN': 'HOME'
-  };
-  const prefix = prefixMap[cleanCat] || cleanCat.replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'PRD';
+  const prefix = SKU_PREFIXES[cleanCat] || cleanCat.replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'PRD';
   const randomNum = Math.floor(1000 + Math.random() * 9000);
   return `${prefix}-${randomNum}`;
 }
@@ -58,9 +65,17 @@ export default function AddProductPage() {
   const productId = searchParams.get('id');
   const isEditMode = Boolean(productId);
 
-  const fileInputRef = useRef(null);
+  const {
+    products: cachedProducts,
+    categories: apiCategories,
+    refreshProducts,
+    refreshCategories,
+    refreshAll
+  } = useData();
 
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const fileInputRef = useRef(null);
+  const previewBlobRef = useRef(null);
+
   const [existingProduct, setExistingProduct] = useState(null);
   const [skuTouched, setSkuTouched] = useState(false);
 
@@ -80,24 +95,27 @@ export default function AddProductPage() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [dragging, setDragging] = useState(false);
-
   const [message, setMessage] = useState({ text: '', type: '' });
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    document.title = isEditMode
-      ? 'Edit Product | InventoryIQ'
-      : 'Add Product | InventoryIQ';
+  const revokePreviewBlob = () => {
+    if (previewBlobRef.current) {
+      URL.revokeObjectURL(previewBlobRef.current);
+      previewBlobRef.current = null;
+    }
+  };
 
-    getCategories()
-      .then((cats) => {
-        if (Array.isArray(cats) && cats.length > 0) {
-          const merged = [...new Set([...cats.map((c) => c.name).filter(Boolean), ...DEFAULT_CATEGORIES])];
-          setCategories(merged);
-        }
-      })
-      .catch(() => {});
-  }, [isEditMode]);
+  useEffect(() => revokePreviewBlob, []);
+
+  useEffect(() => {
+    refreshCategories();
+    refreshProducts();
+  }, [refreshCategories, refreshProducts]);
+
+  const categories = useMemo(
+    () => [...new Set([...apiCategories.map((c) => c.name).filter(Boolean), ...DEFAULT_CATEGORIES])],
+    [apiCategories]
+  );
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -121,10 +139,10 @@ export default function AddProductPage() {
         setCategory(prod.category || '');
         setSupplier(prod.supplier || '');
         setCostPrice(prod.costPrice ?? '');
-        setSellingPrice(prod.sellingPrice ?? prod.price ?? '');
-        setStock(prod.stock ?? prod.currentStock ?? '');
+        setSellingPrice(getProductPrice(prod) || '');
+        setStock(getProductStock(prod));
         setSafetyStock(prod.safetyStock ?? '');
-        setLeadTime(prod.leadTime ?? prod.leadTimeDays ?? '');
+        setLeadTime(getProductLeadTime(prod, 7));
         setDescription(prod.description || '');
         setMinimumStock(prod.minimumStock ?? 5);
         setImagePreview(resolveAssetUrl(prod.imageUrl));
@@ -157,17 +175,16 @@ export default function AddProductPage() {
 
   const handleFileSelect = (file) => {
     if (!file) return;
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-    if (!allowed.includes(file.type)) {
-      setMessage({ text: 'Only JPG, PNG, and WebP images are supported.', type: 'error' });
+    const validation = validateProductImage(file);
+    if (!validation.valid) {
+      setMessage({ text: validation.error, type: 'error' });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage({ text: 'Image file size must be 5MB or less.', type: 'error' });
-      return;
-    }
+    revokePreviewBlob();
+    const blobUrl = URL.createObjectURL(file);
+    previewBlobRef.current = blobUrl;
     setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    setImagePreview(blobUrl);
     setMessage({ text: '', type: '' });
   };
 
@@ -189,18 +206,15 @@ export default function AddProductPage() {
   const currencySym = getCurrencySymbol();
 
   const validate = () => {
-    const cleanName = name.trim();
-    const cleanSku = sku.trim();
-    const cleanCat = category.trim();
     const costNum = Number(costPrice);
     const sellNum = Number(sellingPrice);
     const stockNum = Number(stock);
     const safetyNum = Number(safetyStock);
     const leadNum = Number(leadTime);
 
-    if (!cleanName) throw new Error('Product name is required.');
-    if (!cleanSku) throw new Error('SKU is required.');
-    if (!cleanCat) throw new Error('Category is required.');
+    if (!name.trim()) throw new Error('Product name is required.');
+    if (!sku.trim()) throw new Error('SKU is required.');
+    if (!category.trim()) throw new Error('Category is required.');
     if (!Number.isFinite(costNum) || costNum < 0) throw new Error('Cost price must be 0 or greater.');
     if (!Number.isFinite(sellNum) || sellNum < 0) throw new Error('Selling price must be 0 or greater.');
     if (sellNum < costNum) throw new Error('Selling price cannot be lower than cost price.');
@@ -233,84 +247,47 @@ export default function AddProductPage() {
       const safetyNum = Number(safetyStock || 0);
       const leadNum = Number(leadTime || 7);
 
-      let existingProducts = [];
-      try {
-        existingProducts = await getProducts();
-      } catch {
-        existingProducts = [];
-      }
-
-      const duplicateSKU = existingProducts.some(
+      const existingProducts = cachedProducts.length ? cachedProducts : await refreshProducts();
+      const duplicateSKU = (existingProducts || []).some(
         (existing) =>
-          String(existing.id || existing._id) !== String(productId) &&
+          getEntityId(existing) !== String(productId) &&
           existing.sku?.toLowerCase() === cleanSku.toLowerCase()
       );
       if (duplicateSKU) {
         throw new Error('A product with this SKU already exists.');
       }
 
-      const avgDemand = isEditMode && existingProduct ? existingProduct.averageDailyDemand ?? 0 : 1.5;
-      const rop = calculateReorderPoint(leadNum, avgDemand, safetyNum);
-      const status = calculateStockStatus(stockNum, minimumStock, rop);
-
-      // Ensure new category exists in categories collection (non-blocking)
       if (!categories.some((c) => c.toLowerCase() === cleanCat.toLowerCase())) {
         createCategory({ name: cleanCat, description: `${cleanCat} items and supplies` }).catch(() => {});
       }
 
-      let payload;
-      if (imageFile) {
-        const fd = new FormData();
-        fd.append('name', cleanName);
-        fd.append('sku', cleanSku);
-        fd.append('barcode', (barcode || generateRandomBarcode()).trim());
-        fd.append('category', cleanCat);
-        fd.append('supplier', cleanSup);
-        fd.append('costPrice', String(costNum));
-        fd.append('price', String(sellNum));
-        fd.append('sellingPrice', String(sellNum));
-        fd.append('currentStock', String(stockNum));
-        fd.append('stock', String(stockNum));
-        fd.append('minimumStock', String(minimumStock));
-        fd.append('safetyStock', String(safetyNum));
-        fd.append('leadTimeDays', String(leadNum));
-        fd.append('leadTime', String(leadNum));
-        fd.append('reorderPoint', String(rop));
-        fd.append('description', description.trim());
-        fd.append('image', imageFile);
-        payload = fd;
-      } else {
-        payload = {
+      const avgDemand = isEditMode && existingProduct ? existingProduct.averageDailyDemand ?? 0 : 1.5;
+      const payload = buildProductPayload(
+        {
+          name: cleanName,
           sku: cleanSku,
           barcode: (barcode || generateRandomBarcode()).trim(),
-          name: cleanName,
-          description: description.trim(),
           category: cleanCat,
           supplier: cleanSup,
           costPrice: costNum,
-          price: sellNum,
           sellingPrice: sellNum,
-          currentStock: stockNum,
           stock: stockNum,
           minimumStock,
           safetyStock: safetyNum,
-          leadTimeDays: leadNum,
           leadTime: leadNum,
           averageDailyDemand: avgDemand,
-          forecastDemand: Math.round(avgDemand * 7),
-          reorderPoint: rop,
-          status,
-          updatedAt: formatDateTime(new Date())
-        };
-      }
+          description: description.trim()
+        },
+        imageFile
+      );
 
       if (isEditMode) {
         await updateProduct(productId, payload);
-        window.dispatchEvent(new Event('inventory-updated'));
+        await refreshAll(true);
         setMessage({ text: 'Product updated successfully. Redirecting...', type: 'success' });
       } else {
         await createProduct(payload);
-        window.dispatchEvent(new Event('inventory-updated'));
+        await refreshAll(true);
         setMessage({ text: 'Product added successfully. Redirecting...', type: 'success' });
       }
 
@@ -337,7 +314,6 @@ export default function AddProductPage() {
         {message.text && <div className={`message ${message.type}`}>{message.text}</div>}
 
         <div className="add-product-grid">
-          {/* LEFT FORM CARD */}
           <div className="form-card">
             <h2 className="card-title">{isEditMode ? 'Edit product details' : 'Product details'}</h2>
 
@@ -566,9 +542,10 @@ export default function AddProductPage() {
                   <span className="hint-text">Supplier delivery window</span>
                 </div>
 
-                {/* PRODUCT IMAGE UPLOAD (Multer upload.single('image')) */}
                 <div className="product-upload-field">
-                  <label className="product-upload-label">Product image (optional, PNG/JPG/WebP up to 5MB)</label>
+                  <label className="product-upload-label">
+                    Product image (optional, PNG/JPG/WebP up to 5MB)
+                  </label>
                   <div
                     className={`product-upload-dropzone${dragging ? ' dragging' : ''}`}
                     onClick={() => fileInputRef.current?.click()}
@@ -580,15 +557,20 @@ export default function AddProductPage() {
                     onDrop={(e) => {
                       e.preventDefault();
                       setDragging(false);
-                      const file = e.dataTransfer.files?.[0];
-                      handleFileSelect(file);
+                      handleFileSelect(e.dataTransfer.files?.[0]);
                     }}
                   >
                     <div className="upload-preview-thumb">
                       {imagePreview ? <img src={imagePreview} alt="Product preview" /> : <ImageIcon size={22} />}
                     </div>
                     <div className="upload-meta">
-                      <strong>{imageFile ? imageFile.name : imagePreview ? 'Current product image' : 'Click or drop image here'}</strong>
+                      <strong>
+                        {imageFile
+                          ? imageFile.name
+                          : imagePreview
+                          ? 'Current product image'
+                          : 'Click or drop image here'}
+                      </strong>
                       <span>
                         {imageFile
                           ? `${(imageFile.size / 1024).toFixed(1)} KB ready for Multer upload`
@@ -602,6 +584,7 @@ export default function AddProductPage() {
                         style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                         onClick={(e) => {
                           e.stopPropagation();
+                          revokePreviewBlob();
                           setImageFile(null);
                           setImagePreview('');
                           if (fileInputRef.current) fileInputRef.current.value = '';
@@ -655,7 +638,6 @@ export default function AddProductPage() {
             </form>
           </div>
 
-          {/* RIGHT PREVIEW COLUMN */}
           <div className="preview-column">
             <div className="preview-card">
               <h3>Live preview</h3>

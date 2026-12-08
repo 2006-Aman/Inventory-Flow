@@ -21,9 +21,8 @@ import {
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
 import { applyTheme } from '../components/Topbar.jsx';
-import { apiGet } from '../api/apiClient.js';
-import { getProducts } from '../api/productApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useData } from '../context/DataContext.jsx';
 import { DEFAULT_SYSTEM_SETTINGS, getSystemSettings, saveSystemSettings } from '../utils/helpers.js';
 import '../styles/settings.css';
 
@@ -35,6 +34,7 @@ const TABS = [
 
 export default function SettingsPage() {
   const { updateUser } = useAuth();
+  const { refreshProducts, refreshSales } = useData();
   const importInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('tab-inventory');
@@ -88,17 +88,17 @@ export default function SettingsPage() {
 
   const handleExportJson = async () => {
     try {
-      const [prods, sales] = await Promise.all([
-        getProducts().catch(() => []),
-        apiGet('/api/sales').catch(() => [])
+      const [prods, salesList] = await Promise.all([
+        refreshProducts({ force: true }),
+        refreshSales({ force: true })
       ]);
 
       const backupData = {
         version: '2.0',
         timestamp: new Date().toISOString(),
         settings,
-        products: prods,
-        sales: Array.isArray(sales) ? sales : []
+        products: Array.isArray(prods) ? prods : [],
+        sales: Array.isArray(salesList) ? salesList : []
       };
 
       const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });

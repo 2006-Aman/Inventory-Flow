@@ -1,3 +1,4 @@
+import { getProductLeadTime, getProductStock, getSaleProductId } from './inventoryHelpers.js';
 import { calculateReorderPoint, calculateStockStatus } from './reorderPoint.js';
 
 export function formatDateKey(date) {
@@ -202,23 +203,17 @@ export function calculateForecastConfidence(dataPoints) {
   return 'Low';
 }
 
-export function normalizeSaleProductId(sale) {
-  if (!sale || !sale.productId) return '';
-  if (typeof sale.productId === 'object') {
-    return String(sale.productId._id || sale.productId.id || '');
-  }
-  return String(sale.productId);
-}
+export const normalizeSaleProductId = getSaleProductId;
 
 export function calculateProductForecast(product, sales = [], forecastDays = 7) {
   const safeSales = Array.isArray(sales) ? sales : [];
   const pid = String(product.id || product._id || '');
-  const productSales = safeSales.filter((s) => s && normalizeSaleProductId(s) === pid);
+  const productSales = safeSales.filter((s) => s && getSaleProductId(s) === pid);
 
-  const currentStock = Number(product.currentStock ?? product.stock ?? 0);
+  const currentStock = getProductStock(product);
   const minStock = Number(product.minimumStock ?? 0);
   const safetyStock = Number(product.safetyStock ?? 0);
-  const leadTime = Number(product.leadTimeDays ?? product.leadTime ?? 7);
+  const leadTime = getProductLeadTime(product, 7);
 
   if (!productSales.length) {
     const rop = Number(product.reorderPoint ?? 0);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -16,12 +16,21 @@ import {
 } from '@phosphor-icons/react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
+import Pagination from '../components/Pagination.jsx';
 import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
 import { resolveAssetUrl } from '../api/apiClient.js';
 import { deleteProduct, updateProduct } from '../api/productApi.js';
 import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDateTime, formatNumber } from '../utils/helpers.js';
-import { calculateReorderPoint, calculateStockStatus } from '../utils/reorderPoint.js';
+import {
+  buildProductPayload,
+  getEntityId,
+  getProductLeadTime,
+  getProductPrice,
+  getProductStock,
+  validateProductImage
+} from '../utils/inventoryHelpers.js';
+import { calculateStockStatus } from '../utils/reorderPoint.js';
 import '../styles/inventory.css';
 
 const ITEMS_PER_PAGE = 10;
@@ -61,32 +70,42 @@ export default function InventoryPage() {
     refreshAll
   } = useData();
   const loading = !productsLoaded;
-  const [banner, setBanner] = useState({ text: '', type: '' });
 
+  const [banner, setBanner] = useState({ text: '', type: '' });
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [supplierFilter, setSupplierFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Edit Product Modal state
+  // Edit modal state
   const [editingProduct, setEditingProduct] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [editImageFile, setEditImageFile] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState('');
   const [editMsg, setEditMsg] = useState({ text: '', type: '' });
   const [editSaving, setEditSaving] = useState(false);
+  const previewBlobRef = useRef(null);
 
-  // Update Stock Modal state
+  // Stock modal state
   const [stockProduct, setStockProduct] = useState(null);
   const [newStockQty, setNewStockQty] = useState(0);
   const [stockMsg, setStockMsg] = useState({ text: '', type: '' });
   const [stockSaving, setStockSaving] = useState(false);
 
-  // Delete Confirmation Modal state
+  // Delete modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteStatus, setDeleteStatus] = useState('idle');
   const [deleteError, setDeleteError] = useState('');
+
+  const revokePreviewBlob = () => {
+    if (previewBlobRef.current) {
+      URL.revokeObjectURL(previewBlobRef.current);
+      previewBlobRef.current = null;
+    }
+  };
+
+  useEffect(() => revokePreviewBlob, []);
 
   useEffect(() => {
     const q = searchParams.get('q');
@@ -109,13 +128,14 @@ export default function InventoryPage() {
     return [...set].sort();
   }, [apiCategories, products]);
 
-  const suppliers = useMemo(() => {
-    return [...new Set(products.map((p) => p.supplier).filter(Boolean))].sort();
-  }, [products]);
+  const suppliers = useMemo(
+    () => [...new Set(products.map((p) => p.supplier).filter(Boolean))].sort(),
+    [products]
+  );
 
   const summary = useMemo(() => {
     const totalProducts = products.length;
-    const totalStock = products.reduce((sum, p) => sum + Number(p.stock ?? p.currentStock ?? 0), 0);
+    const totalStock = products.reduce((sum, p) => sum + getProductStock(p), 0);
     const lowStock = products.filter((p) => p.status === 'Low Stock').length;
     const reorder = products.filter((p) =>
       ['Reorder', 'Reorder Now', 'Out of Stock', 'Critical'].includes(p.status)
@@ -151,6 +171,7 @@ export default function InventoryPage() {
   };
 
   const openEditModal = (product) => {
+    revokePreviewBlob();
     setEditingProduct(product);
     setEditForm({
       name: product.name || '',
@@ -159,10 +180,10 @@ export default function InventoryPage() {
       category: product.category || '',
       supplier: product.supplier || '',
       costPrice: product.costPrice ?? 0,
-      sellingPrice: product.sellingPrice ?? product.price ?? 0,
-      stock: product.stock ?? product.currentStock ?? 0,
+      sellingPrice: getProductPrice(product),
+      stock: getProductStock(product),
       safetyStock: product.safetyStock ?? 0,
-      leadTime: product.leadTime ?? product.leadTimeDays ?? 7,
+      leadTime: getProductLeadTime(product, 7),
       description: product.description || ''
     });
     setEditImageFile(null);
@@ -171,6 +192,7 @@ export default function InventoryPage() {
   };
 
   const closeEditModal = () => {
+    revokePreviewBlob();
     setEditingProduct(null);
     setEditImageFile(null);
     setEditImagePreview('');
@@ -180,16 +202,16 @@ export default function InventoryPage() {
   const handleEditImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setEditMsg({ text: 'Please select a valid image file (PNG, JPG, WebP).', type: 'error' });
+    const validation = validateProductImage(file);
+    if (!validation.valid) {
+      setEditMsg({ text: validation.error, type: 'error' });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setEditMsg({ text: 'Image must be 5MB or smaller.', type: 'error' });
-      return;
-    }
+    revokePreviewBlob();
+    const blobUrl = URL.createObjectURL(file);
+    previewBlobRef.current = blobUrl;
     setEditImageFile(file);
-    setEditImagePreview(URL.createObjectURL(file));
+    setEditImagePreview(blobUrl);
     setEditMsg({ text: '', type: '' });
   };
 
@@ -197,7 +219,7 @@ export default function InventoryPage() {
     e.preventDefault();
     if (!editingProduct) return;
 
-    const productId = editingProduct.id || editingProduct._id;
+    const productId = getEntityId(editingProduct);
 
     try {
       setEditSaving(true);
@@ -220,59 +242,28 @@ export default function InventoryPage() {
       }
 
       const duplicateSKU = products.some(
-        (p) =>
-          String(p.id || p._id) !== String(productId) &&
-          p.sku?.toLowerCase() === cleanSku.toLowerCase()
+        (p) => getEntityId(p) !== productId && p.sku?.toLowerCase() === cleanSku.toLowerCase()
       );
       if (duplicateSKU) throw new Error('A product with this SKU already exists.');
 
-      const avgDemand = editingProduct.averageDailyDemand ?? 0;
-      const minimumStock = editingProduct.minimumStock ?? 5;
-      const reorderPoint = calculateReorderPoint(leadTime, avgDemand, safetyStock);
-
-      let payload;
-      if (editImageFile) {
-        const fd = new FormData();
-        fd.append('name', cleanName);
-        fd.append('sku', cleanSku);
-        fd.append('barcode', (editForm.barcode || '').trim());
-        fd.append('category', cleanCategory);
-        fd.append('supplier', (editForm.supplier || '').trim() || 'Global Supplier');
-        fd.append('costPrice', String(costPrice));
-        fd.append('price', String(sellingPrice));
-        fd.append('sellingPrice', String(sellingPrice));
-        fd.append('currentStock', String(stock));
-        fd.append('stock', String(stock));
-        fd.append('safetyStock', String(safetyStock));
-        fd.append('minimumStock', String(minimumStock));
-        fd.append('leadTimeDays', String(leadTime));
-        fd.append('leadTime', String(leadTime));
-        fd.append('reorderPoint', String(reorderPoint));
-        fd.append('description', (editForm.description || '').trim());
-        fd.append('image', editImageFile);
-        payload = fd;
-      } else {
-        payload = {
+      const payload = buildProductPayload(
+        {
           name: cleanName,
           sku: cleanSku,
           barcode: (editForm.barcode || '').trim(),
           category: cleanCategory,
           supplier: (editForm.supplier || '').trim() || 'Global Supplier',
           costPrice,
-          price: sellingPrice,
           sellingPrice,
-          currentStock: stock,
           stock,
+          minimumStock: editingProduct.minimumStock ?? 5,
           safetyStock,
-          minimumStock,
-          leadTimeDays: leadTime,
           leadTime,
-          reorderPoint,
-          status: calculateStockStatus(stock, minimumStock, reorderPoint),
-          description: (editForm.description || '').trim(),
-          updatedAt: formatDateTime(new Date())
-        };
-      }
+          averageDailyDemand: editingProduct.averageDailyDemand ?? 0,
+          description: (editForm.description || '').trim()
+        },
+        editImageFile
+      );
 
       await updateProduct(productId, payload);
       await refreshAll(true);
@@ -291,7 +282,7 @@ export default function InventoryPage() {
 
   const openStockModal = (product) => {
     setStockProduct(product);
-    setNewStockQty(product.stock ?? product.currentStock ?? 0);
+    setNewStockQty(getProductStock(product));
     setStockMsg({ text: '', type: '' });
   };
 
@@ -304,7 +295,7 @@ export default function InventoryPage() {
     e.preventDefault();
     if (!stockProduct) return;
 
-    const productId = stockProduct.id || stockProduct._id;
+    const productId = getEntityId(stockProduct);
     try {
       setStockSaving(true);
       setStockMsg({ text: 'Updating stock...', type: 'loading' });
@@ -314,13 +305,14 @@ export default function InventoryPage() {
         throw new Error('Stock quantity must be 0 or greater.');
       }
 
-      const minStock = stockProduct.minimumStock ?? 5;
-      const rop = stockProduct.reorderPoint ?? 0;
-
       await updateProduct(productId, {
         currentStock: parsedStock,
         stock: parsedStock,
-        status: calculateStockStatus(parsedStock, minStock, rop),
+        status: calculateStockStatus(
+          parsedStock,
+          stockProduct.minimumStock ?? 5,
+          stockProduct.reorderPoint ?? 0
+        ),
         updatedAt: formatDateTime(new Date())
       });
 
@@ -352,8 +344,7 @@ export default function InventoryPage() {
   };
 
   const confirmDeleteProduct = async () => {
-    if (!deleteTarget) return;
-    const productId = deleteTarget.id || deleteTarget._id;
+    const productId = getEntityId(deleteTarget);
     if (!productId) return;
 
     try {
@@ -388,268 +379,238 @@ export default function InventoryPage() {
           </Link>
         </div>
 
-        {/* SUMMARY CARDS / SKELETON ON FIRST LOAD */}
         {loading && products.length === 0 ? (
           <TablePageSkeleton kpis={4} rows={6} />
         ) : (
-        <>
-        <section className="inventory-summary">
-          <div className="summary-card card-blue">
-            <div className="card-head">
-              <span className="summary-label">Total Products</span>
-              <div className="card-icon-badge blue">
-                <Package size={20} />
+          <>
+            <section className="inventory-summary">
+              <div className="summary-card card-blue">
+                <div className="card-head">
+                  <span className="summary-label">Total Products</span>
+                  <div className="card-icon-badge blue">
+                    <Package size={20} />
+                  </div>
+                </div>
+                <strong className="summary-value">{summary.totalProducts}</strong>
               </div>
-            </div>
-            <strong className="summary-value">{summary.totalProducts}</strong>
-          </div>
 
-          <div className="summary-card card-green">
-            <div className="card-head">
-              <span className="summary-label">Total Stock</span>
-              <div className="card-icon-badge green">
-                <Stack size={20} />
+              <div className="summary-card card-green">
+                <div className="card-head">
+                  <span className="summary-label">Total Stock</span>
+                  <div className="card-icon-badge green">
+                    <Stack size={20} />
+                  </div>
+                </div>
+                <strong className="summary-value">{formatNumber(summary.totalStock)}</strong>
               </div>
-            </div>
-            <strong className="summary-value">{formatNumber(summary.totalStock)}</strong>
-          </div>
 
-          <div className="summary-card card-amber">
-            <div className="card-head">
-              <span className="summary-label">Low Stock</span>
-              <div className="card-icon-badge amber">
-                <Warning size={20} />
+              <div className="summary-card card-amber">
+                <div className="card-head">
+                  <span className="summary-label">Low Stock</span>
+                  <div className="card-icon-badge amber">
+                    <Warning size={20} />
+                  </div>
+                </div>
+                <strong className="summary-value">{summary.lowStock}</strong>
               </div>
-            </div>
-            <strong className="summary-value">{summary.lowStock}</strong>
-          </div>
 
-          <div className="summary-card card-red">
-            <div className="card-head">
-              <span className="summary-label">Reorder Required</span>
-              <div className="card-icon-badge red">
-                <ArrowsClockwise size={20} />
+              <div className="summary-card card-red">
+                <div className="card-head">
+                  <span className="summary-label">Reorder Required</span>
+                  <div className="card-icon-badge red">
+                    <ArrowsClockwise size={20} />
+                  </div>
+                </div>
+                <strong className="summary-value">{summary.reorder}</strong>
               </div>
-            </div>
-            <strong className="summary-value">{summary.reorder}</strong>
-          </div>
-        </section>
+            </section>
 
-        {/* FILTER TOOLBAR */}
-        <section className="inventory-toolbar">
-          <div className="search-box">
-            <MagnifyingGlass size={16} className="search-icon" />
-            <input
-              type="search"
-              id="searchInput"
-              placeholder="Search product name, SKU, or barcode..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-          </div>
+            <section className="inventory-toolbar">
+              <div className="search-box">
+                <MagnifyingGlass size={16} className="search-icon" />
+                <input
+                  type="search"
+                  id="searchInput"
+                  placeholder="Search product name, SKU, or barcode..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
 
-          <div className="filter-box">
-            <div className="filter-group">
-              <label htmlFor="categoryFilter">CATEGORY</label>
-              <select
-                id="categoryFilter"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="filter-group">
-              <label htmlFor="supplierFilter">SUPPLIER</label>
-              <select
-                id="supplierFilter"
-                value={supplierFilter}
-                onChange={(e) => {
-                  setSupplierFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="">All Suppliers</option>
-                {suppliers.map((sup) => (
-                  <option key={sup} value={sup}>
-                    {sup}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="filter-group">
-              <label htmlFor="statusFilter">STATUS</label>
-              <select
-                id="statusFilter"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="">All Status</option>
-                <option value="In Stock">In Stock</option>
-                <option value="Low Stock">Low Stock</option>
-                <option value="Reorder">Reorder</option>
-                <option value="Out of Stock">Out of Stock</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* MESSAGE BANNER */}
-        {banner.text && (
-          <div className={`inventory-message ${banner.type}`}>{banner.text}</div>
-        )}
-
-        {/* TABLE CARD */}
-        <section className="table-card">
-          <div className="table-wrapper">
-            <table className="inventory-table">
-              <thead>
-                <tr>
-                  <th>PRODUCT</th>
-                  <th>CATEGORY</th>
-                  <th>SUPPLIER</th>
-                  <th>COST</th>
-                  <th>SELLING</th>
-                  <th>STOCK</th>
-                  <th>REORDER PT</th>
-                  <th>STATUS</th>
-                  <th>ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedProducts.map((product) => {
-                  const id = product.id || product._id;
-                  const status = product.status || 'Unknown';
-                  const statusClass = getStatusClass(status);
-                  const metaText = [product.sku, product.barcode].filter(Boolean).join(' • ');
-                  const thumbUrl = resolveAssetUrl(product.imageUrl);
-
-                  return (
-                    <tr key={id}>
-                      <td>
-                        <div className="product-cell-row">
-                          <div className="product-thumb-box">
-                            {thumbUrl ? (
-                              <img src={thumbUrl} alt={product.name} />
-                            ) : (
-                              <Package size={18} />
-                            )}
-                          </div>
-                          <div className="product-cell">
-                            <span className="product-name">{product.name || 'Unnamed Product'}</span>
-                            <span className="product-meta">{metaText || '-'}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{product.category || '-'}</td>
-                      <td>{product.supplier || '-'}</td>
-                      <td className="cost-value">{formatCurrency(product.costPrice)}</td>
-                      <td className="selling-value">{formatCurrency(product.sellingPrice ?? product.price)}</td>
-                      <td className="stock-value">{formatNumber(product.stock ?? product.currentStock)}</td>
-                      <td className="reorder-value">{formatNumber(product.reorderPoint)}</td>
-                      <td>
-                        <span className={`status-badge ${statusClass}`}>{status}</span>
-                      </td>
-                      <td>
-                        <div className="action-buttons">
-                          <button
-                            type="button"
-                            className="action-btn edit"
-                            title="Edit Product"
-                            onClick={() => openEditModal(product)}
-                          >
-                            <PencilSimple size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="action-btn reorder"
-                            title="Update Stock Level"
-                            onClick={() => openStockModal(product)}
-                          >
-                            <Cube size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="action-btn delete"
-                            title="Delete Product"
-                            onClick={() => handleDelete(product)}
-                          >
-                            <Trash size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {!loading && filteredProducts.length === 0 && (
-            <div className="empty-state visible">
-              <div className="empty-icon">📦</div>
-              <h3>No Products Found</h3>
-              <p>Add your first product or adjust your filters to see matching items.</p>
-              <Link to="/add-product" className="btn btn-primary">
-                Add Product
-              </Link>
-            </div>
-          )}
-
-          <div className="table-card-footer">
-            <span className="product-count-text">{filteredProducts.length} product(s)</span>
-            {filteredProducts.length > 0 && (
-              <div className="pagination-container">
-                <button
-                  type="button"
-                  className="page-btn"
-                  disabled={safePage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  ‹
-                </button>
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    className={`page-btn${pageNum === safePage ? ' active' : ''}`}
-                    onClick={() => setCurrentPage(pageNum)}
+              <div className="filter-box">
+                <div className="filter-group">
+                  <label htmlFor="categoryFilter">CATEGORY</label>
+                  <select
+                    id="categoryFilter"
+                    value={categoryFilter}
+                    onChange={(e) => {
+                      setCategoryFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
                   >
-                    {pageNum}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="page-btn"
-                  disabled={safePage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  ›
-                </button>
+                    <option value="">All Categories</option>
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-group">
+                  <label htmlFor="supplierFilter">SUPPLIER</label>
+                  <select
+                    id="supplierFilter"
+                    value={supplierFilter}
+                    onChange={(e) => {
+                      setSupplierFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value="">All Suppliers</option>
+                    {suppliers.map((sup) => (
+                      <option key={sup} value={sup}>
+                        {sup}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-group">
+                  <label htmlFor="statusFilter">STATUS</label>
+                  <select
+                    id="statusFilter"
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value="">All Status</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Reorder">Reorder</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                  </select>
+                </div>
               </div>
-            )}
-          </div>
-        </section>
-        </>
+            </section>
+
+            {banner.text && <div className={`inventory-message ${banner.type}`}>{banner.text}</div>}
+
+            <section className="table-card">
+              <div className="table-wrapper">
+                <table className="inventory-table">
+                  <thead>
+                    <tr>
+                      <th>PRODUCT</th>
+                      <th>CATEGORY</th>
+                      <th>SUPPLIER</th>
+                      <th>COST</th>
+                      <th>SELLING</th>
+                      <th>STOCK</th>
+                      <th>REORDER PT</th>
+                      <th>STATUS</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedProducts.map((product) => {
+                      const id = getEntityId(product);
+                      const status = product.status || 'Unknown';
+                      const statusClass = getStatusClass(status);
+                      const metaText = [product.sku, product.barcode].filter(Boolean).join(' • ');
+                      const thumbUrl = resolveAssetUrl(product.imageUrl);
+
+                      return (
+                        <tr key={id}>
+                          <td>
+                            <div className="product-cell-row">
+                              <div className="product-thumb-box">
+                                {thumbUrl ? <img src={thumbUrl} alt={product.name} /> : <Package size={18} />}
+                              </div>
+                              <div className="product-cell">
+                                <span className="product-name">{product.name || 'Unnamed Product'}</span>
+                                <span className="product-meta">{metaText || '-'}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{product.category || '-'}</td>
+                          <td>{product.supplier || '-'}</td>
+                          <td className="cost-value">{formatCurrency(product.costPrice)}</td>
+                          <td className="selling-value">{formatCurrency(getProductPrice(product))}</td>
+                          <td className="stock-value">{formatNumber(getProductStock(product))}</td>
+                          <td className="reorder-value">{formatNumber(product.reorderPoint)}</td>
+                          <td>
+                            <span className={`status-badge ${statusClass}`}>{status}</span>
+                          </td>
+                          <td>
+                            <div className="action-buttons">
+                              <button
+                                type="button"
+                                className="action-btn edit"
+                                title="Edit Product"
+                                onClick={() => openEditModal(product)}
+                              >
+                                <PencilSimple size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                className="action-btn reorder"
+                                title="Update Stock Level"
+                                onClick={() => openStockModal(product)}
+                              >
+                                <Cube size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                className="action-btn delete"
+                                title="Delete Product"
+                                onClick={() => handleDelete(product)}
+                              >
+                                <Trash size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {!loading && filteredProducts.length === 0 && (
+                <div className="empty-state visible">
+                  <div className="empty-icon">📦</div>
+                  <h3>No Products Found</h3>
+                  <p>Add your first product or adjust your filters to see matching items.</p>
+                  <Link to="/add-product" className="btn btn-primary">
+                    Add Product
+                  </Link>
+                </div>
+              )}
+
+              <Pagination
+                totalItems={filteredProducts.length}
+                itemLabel="product(s)"
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                footerClassName="table-card-footer"
+                countClassName="product-count-text"
+                controlsClassName="pagination-container"
+                prevLabel="‹"
+                nextLabel="›"
+                hidePagesWhenEmpty
+              />
+            </section>
+          </>
         )}
 
-        {/* EDIT PRODUCT MODAL */}
+        {/* Edit Product Modal */}
         {editingProduct &&
           createPortal(
             <div
@@ -665,7 +626,10 @@ export default function InventoryPage() {
                     &times;
                   </button>
                 </div>
-                <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+                <form
+                  onSubmit={handleSaveEdit}
+                  style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
+                >
                   <div className="modal-body">
                     <datalist id="edit-category-list">
                       {categories.map((cat) => (
@@ -805,7 +769,7 @@ export default function InventoryPage() {
             document.body
           )}
 
-        {/* UPDATE STOCK LEVEL MODAL */}
+        {/* Update Stock Level Modal */}
         {stockProduct &&
           createPortal(
             <div
@@ -831,7 +795,8 @@ export default function InventoryPage() {
                     )}
 
                     <p className="stock-info-text">
-                      {stockProduct.name || 'Product'} - currently {stockProduct.stock ?? stockProduct.currentStock ?? 0} in stock (reorder point {stockProduct.reorderPoint ?? 0})
+                      {stockProduct.name || 'Product'} - currently {getProductStock(stockProduct)} in stock
+                      (reorder point {stockProduct.reorderPoint ?? 0})
                     </p>
 
                     <div className="field full-width">

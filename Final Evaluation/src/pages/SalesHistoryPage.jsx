@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DownloadSimple,
@@ -11,10 +11,20 @@ import {
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import InvoiceModal from '../components/InvoiceModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
+import Pagination from '../components/Pagination.jsx';
 import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
 import { deleteSale } from '../api/salesApi.js';
 import { useData } from '../context/DataContext.jsx';
+import { downloadCsv, escapeCsvCell } from '../utils/csvExport.js';
 import { formatCurrency, formatDate } from '../utils/helpers.js';
+import {
+  buildProductMap,
+  getEntityId,
+  getProductPrice,
+  getSaleProductId,
+  getSaleProfit,
+  getSaleRevenue
+} from '../utils/inventoryHelpers.js';
 import '../styles/invoice.css';
 import '../styles/salesHistory.css';
 
@@ -23,7 +33,6 @@ const ITEMS_PER_PAGE = 15;
 export default function SalesHistoryPage() {
   const { sales, products, salesLoaded, refreshAll, refreshProducts, refreshSales } = useData();
   const loading = !salesLoaded;
-  const [message, setMessage] = useState({ text: '', type: '' });
 
   const [search, setSearch] = useState('');
   const [productFilter, setProductFilter] = useState('');
@@ -40,19 +49,15 @@ export default function SalesHistoryPage() {
     refreshSales();
   }, [refreshProducts, refreshSales]);
 
-  const productMap = useMemo(() => {
-    const map = new Map();
-    products.forEach((p) => map.set(String(p.id || p._id), p));
-    return map;
-  }, [products]);
+  const productMap = useMemo(() => buildProductMap(products), [products]);
 
   const filteredSales = useMemo(() => {
     const q = search.toLowerCase().trim();
     return sales.filter((s) => {
-      const pid = String(s.productId?._id || s.productId || '');
+      const pid = getSaleProductId(s);
       const cust = (s.customerName || s.customer || 'Walk-in Customer').toLowerCase();
       const prodName = (s.productName || '').toLowerCase();
-      const sid = String(s.id || s._id || '').toLowerCase();
+      const sid = getEntityId(s).toLowerCase();
       const inv = String(s.invoiceNumber || '').toLowerCase();
 
       const matchesSearch = !q || prodName.includes(q) || cust.includes(q) || sid.includes(q) || inv.includes(q);
@@ -80,13 +85,12 @@ export default function SalesHistoryPage() {
   }, [filteredSales, currentPage]);
 
   const getSaleNumbers = (s) => {
-    const pid = String(s.productId?._id || s.productId || '');
+    const pid = getSaleProductId(s);
     const prod = productMap.get(pid);
     const qty = Number(s.quantity || 1);
-    const price = Number(s.sellingPrice ?? s.price ?? prod?.price ?? 0);
-    const total = Number(s.totalAmount ?? s.total ?? qty * price);
-    const cost = Number(prod?.costPrice ?? 0);
-    const profit = Number.isFinite(Number(s.profit)) ? Number(s.profit) : qty * (price - cost);
+    const price = Number(s.sellingPrice ?? s.price ?? getProductPrice(prod));
+    const total = getSaleRevenue(s, productMap);
+    const profit = getSaleProfit(s, productMap);
     return { prod, qty, price, total, profit };
   };
 
@@ -105,7 +109,7 @@ export default function SalesHistoryPage() {
 
   const confirmDeleteSale = async () => {
     if (!deleteSaleTarget) return;
-    const sid = deleteSaleTarget.id || deleteSaleTarget._id;
+    const sid = getEntityId(deleteSaleTarget);
     try {
       setDeleteStatus('loading');
       setDeleteError('');
@@ -127,23 +131,16 @@ export default function SalesHistoryPage() {
     const rows = filteredSales.map((s) => {
       const { qty, price, total, profit } = getSaleNumbers(s);
       return [
-        formatDate(s.date),
-        `"${(s.productName || '').replace(/"/g, '""')}"`,
-        `"${(s.customerName || s.customer || 'Walk-in Customer').replace(/"/g, '""')}"`,
+        escapeCsvCell(formatDate(s.date)),
+        escapeCsvCell(s.productName || ''),
+        escapeCsvCell(s.customerName || s.customer || 'Walk-in Customer'),
         qty,
         price.toFixed(2),
         profit.toFixed(2),
         total.toFixed(2)
-      ].join(',');
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `sales_history_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`sales_history_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
 
   return (
@@ -187,11 +184,14 @@ export default function SalesHistoryPage() {
               onChange={(e) => setProductFilter(e.target.value)}
             >
               <option value="">All Products</option>
-              {products.map((p) => (
-                <option key={p.id || p._id} value={p.id || p._id}>
-                  {p.name}
-                </option>
-              ))}
+              {products.map((p) => {
+                const pid = getEntityId(p);
+                return (
+                  <option key={pid} value={pid}>
+                    {p.name}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -219,125 +219,93 @@ export default function SalesHistoryPage() {
         {loading && sales.length === 0 ? (
           <TablePageSkeleton kpis={0} rows={7} />
         ) : (
-        <>
-        {message.text && <div className={`ledger-message ${message.type}`}>{message.text}</div>}
+          <div className="table-card">
+            <table className="sales-table">
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>PRODUCT</th>
+                  <th>CUSTOMER</th>
+                  <th className="text-center">QTY</th>
+                  <th className="text-right">PRICE</th>
+                  <th className="text-right">PROFIT</th>
+                  <th className="text-right">TOTAL</th>
+                  <th className="text-right">ACTION</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedSales.map((s) => {
+                  const { prod, qty, price, total, profit } = getSaleNumbers(s);
+                  return (
+                    <tr key={getEntityId(s)}>
+                      <td>
+                        <span className="date-cell-main">{formatDate(s.date)}</span>
+                        <span className="date-cell-sub">{s.paymentMethod || 'Cash'}</span>
+                      </td>
+                      <td>
+                        <span className="product-cell-main">{s.productName || prod?.name || 'Product'}</span>
+                        <span className="product-cell-sub">{s.productSku || prod?.sku || ''}</span>
+                      </td>
+                      <td>
+                        <span className="customer-text">{s.customerName || s.customer || 'Walk-in Customer'}</span>
+                      </td>
+                      <td className="text-center">
+                        <span className="qty-badge">{qty}</span>
+                      </td>
+                      <td className="text-right">
+                        <span className="price-text">{formatCurrency(price)}</span>
+                      </td>
+                      <td className="text-right">
+                        <span className="profit-text">{formatCurrency(profit)}</span>
+                      </td>
+                      <td className="text-right">
+                        <span className="total-text">{formatCurrency(total)}</span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          type="button"
+                          className="btn-invoice-action"
+                          onClick={() => setSelectedSale(s)}
+                        >
+                          <Receipt size={14} /> Invoice
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-delete-sale"
+                          title="Delete & restore stock"
+                          onClick={() => handleDeleteSale(s)}
+                        >
+                          <Trash size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
 
-        <div className="table-card">
-          <table className="sales-table">
-            <thead>
-              <tr>
-                <th>DATE</th>
-                <th>PRODUCT</th>
-                <th>CUSTOMER</th>
-                <th className="text-center">QTY</th>
-                <th className="text-right">PRICE</th>
-                <th className="text-right">PROFIT</th>
-                <th className="text-right">TOTAL</th>
-                <th className="text-right">ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedSales.map((s) => {
-                const { prod, qty, price, total, profit } = getSaleNumbers(s);
-                return (
-                  <tr key={s.id || s._id}>
-                    <td>
-                      <span className="date-cell-main">{formatDate(s.date)}</span>
-                      <span className="date-cell-sub">{s.paymentMethod || 'Cash'}</span>
-                    </td>
-                    <td>
-                      <span className="product-cell-main">{s.productName || prod?.name || 'Product'}</span>
-                      <span className="product-cell-sub">{s.productSku || prod?.sku || ''}</span>
-                    </td>
-                    <td>
-                      <span className="customer-text">{s.customerName || s.customer || 'Walk-in Customer'}</span>
-                    </td>
-                    <td className="text-center">
-                      <span className="qty-badge">{qty}</span>
-                    </td>
-                    <td className="text-right">
-                      <span className="price-text">{formatCurrency(price)}</span>
-                    </td>
-                    <td className="text-right">
-                      <span className="profit-text">{formatCurrency(profit)}</span>
-                    </td>
-                    <td className="text-right">
-                      <span className="total-text">{formatCurrency(total)}</span>
-                    </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        className="btn-invoice-action"
-                        onClick={() => setSelectedSale(s)}
-                      >
-                        <Receipt size={14} /> Invoice
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-delete-sale"
-                        title="Delete & restore stock"
-                        onClick={() => handleDeleteSale(s)}
-                      >
-                        <Trash size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+            {!loading && paginatedSales.length === 0 && (
+              <div className="empty-state">
+                <Receipt size={48} className="empty-icon" />
+                <h3>No sales transactions found</h3>
+                <p>Try adjusting your search criteria or date filters.</p>
+              </div>
+            )}
 
-          {!loading && paginatedSales.length === 0 && (
-            <div className="empty-state">
-              <Receipt size={48} className="empty-icon" />
-              <h3>No sales transactions found</h3>
-              <p>Try adjusting your search criteria or date filters.</p>
-            </div>
-          )}
-
-          <div className="table-footer">
-            <span className="sales-count">{filteredSales.length} sale(s)</span>
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className="page-btn"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => p - 1)}
-              >
-                Prev
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  type="button"
-                  className={`page-btn${page === currentPage ? ' active' : ''}`}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="page-btn"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => p + 1)}
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              totalItems={filteredSales.length}
+              itemLabel="sale(s)"
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           </div>
-        </div>
-        </>
         )}
       </div>
 
       <InvoiceModal
         sale={selectedSale}
-        product={
-          selectedSale
-            ? productMap.get(String(selectedSale.productId?._id || selectedSale.productId || ''))
-            : null
-        }
+        product={selectedSale ? productMap.get(getSaleProductId(selectedSale)) : null}
         onClose={() => setSelectedSale(null)}
       />
 
@@ -347,7 +315,7 @@ export default function SalesHistoryPage() {
         itemName={deleteSaleTarget?.productName || 'Sale'}
         itemImage={
           (deleteSaleTarget &&
-            (productMap.get(String(deleteSaleTarget.productId?._id || deleteSaleTarget.productId || ''))?.imageUrl ||
+            (productMap.get(getSaleProductId(deleteSaleTarget))?.imageUrl ||
               deleteSaleTarget.productId?.imageUrl)) ||
           ''
         }

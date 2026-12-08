@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ChartLine,
@@ -12,10 +11,14 @@ import {
   XCircle
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
+import RestockModal from '../components/RestockModal.jsx';
 import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
 import { updateProduct } from '../api/productApi.js';
 import { useData } from '../context/DataContext.jsx';
+import { downloadCsv, escapeCsvCell } from '../utils/csvExport.js';
 import { calculateAllProductForecasts } from '../utils/forecastEngine.js';
+import { formatDaysUntilStockout } from '../utils/helpers.js';
+import { getEntityId, getProductLeadTime } from '../utils/inventoryHelpers.js';
 import '../styles/reorder.css';
 
 export default function ReorderPage() {
@@ -89,7 +92,7 @@ export default function ReorderPage() {
     const qty = Number(addQty);
     if (!Number.isFinite(qty) || qty <= 0) return;
 
-    const targetId = activeProduct.productId || activeProduct.id || activeProduct._id || activeProduct.sku;
+    const targetId = activeProduct.productId || getEntityId(activeProduct) || activeProduct.sku;
     const newStock = Number(activeProduct.currentStock ?? 0) + qty;
     try {
       setSaving(true);
@@ -123,25 +126,18 @@ export default function ReorderPage() {
         Number(r.suggestedReorderQuantity || 0) ||
         Math.max(10, Number(r.reorderPoint || 0) - Number(r.currentStock || 0) + 10);
       return [
-        `"${(r.productName || '').replace(/"/g, '""')}"`,
-        r.sku || '',
+        escapeCsvCell(r.productName || ''),
+        escapeCsvCell(r.sku || ''),
         Number(r.currentStock ?? 0),
         Number(r.reorderPoint ?? 0),
         Number(r.averageDailyDemand ?? 0).toFixed(2),
-        Number(r.leadTimeDays ?? r.leadTime ?? 7),
+        getProductLeadTime(r),
         Number(r.safetyStock ?? 0),
         rec,
-        r.status || 'Low Stock'
-      ].join(',');
+        escapeCsvCell(r.status || 'Low Stock')
+      ];
     });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `reorder_alerts_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`reorder_alerts_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
 
   return (
@@ -166,184 +162,152 @@ export default function ReorderPage() {
         {loading && forecasts.length === 0 ? (
           <TablePageSkeleton kpis={4} rows={5} />
         ) : (
-        <>
-        <div className="kpi-grid-4">
-          <div className="kpi-card border-green">
-            <div className="kpi-head">
-              <span className="kpi-title">Safe Stock</span>
-              <div className="kpi-icon-box green"><CheckCircle size={18} /></div>
+          <>
+            <div className="kpi-grid-4">
+              <div className="kpi-card border-green">
+                <div className="kpi-head">
+                  <span className="kpi-title">Safe Stock</span>
+                  <div className="kpi-icon-box green"><CheckCircle size={18} /></div>
+                </div>
+                <strong className="kpi-value">{counts.safe}</strong>
+                <span className="kpi-sub">products above reorder point</span>
+              </div>
+
+              <div className="kpi-card border-yellow">
+                <div className="kpi-head">
+                  <span className="kpi-title">Low Stock</span>
+                  <div className="kpi-icon-box yellow"><Warning size={18} /></div>
+                </div>
+                <strong className="kpi-value">{counts.low}</strong>
+                <span className="kpi-sub">approaching reorder threshold</span>
+              </div>
+
+              <div className="kpi-card border-orange">
+                <div className="kpi-head">
+                  <span className="kpi-title">Critical Level</span>
+                  <div className="kpi-icon-box orange"><Clock size={18} /></div>
+                </div>
+                <strong className="kpi-value">{counts.critical}</strong>
+                <span className="kpi-sub">at or below safety buffer</span>
+              </div>
+
+              <div className="kpi-card border-red">
+                <div className="kpi-head">
+                  <span className="kpi-title">Out of Stock</span>
+                  <div className="kpi-icon-box red"><XCircle size={18} /></div>
+                </div>
+                <strong className="kpi-value">{counts.outOfStock}</strong>
+                <span className="kpi-sub">zero inventory units remaining</span>
+              </div>
             </div>
-            <strong className="kpi-value">{counts.safe}</strong>
-            <span className="kpi-sub">products above reorder point</span>
-          </div>
 
-          <div className="kpi-card border-yellow">
-            <div className="kpi-head">
-              <span className="kpi-title">Low Stock</span>
-              <div className="kpi-icon-box yellow"><Warning size={18} /></div>
-            </div>
-            <strong className="kpi-value">{counts.low}</strong>
-            <span className="kpi-sub">approaching reorder threshold</span>
-          </div>
+            {message && (
+              <div style={{ marginBottom: 18, padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,0.12)', color: '#f87171' }}>
+                {message}
+              </div>
+            )}
 
-          <div className="kpi-card border-orange">
-            <div className="kpi-head">
-              <span className="kpi-title">Critical Level</span>
-              <div className="kpi-icon-box orange"><Clock size={18} /></div>
-            </div>
-            <strong className="kpi-value">{counts.critical}</strong>
-            <span className="kpi-sub">at or below safety buffer</span>
-          </div>
+            <div className="table-card">
+              <div className="table-card-head">
+                <h3 className="card-title"><Package size={18} /> Products Needing Reorder</h3>
+                <span className="alert-badge">{reorderRows.length} RESTOCK ALERTS</span>
+              </div>
 
-          <div className="kpi-card border-red">
-            <div className="kpi-head">
-              <span className="kpi-title">Out of Stock</span>
-              <div className="kpi-icon-box red"><XCircle size={18} /></div>
-            </div>
-            <strong className="kpi-value">{counts.outOfStock}</strong>
-            <span className="kpi-sub">zero inventory units remaining</span>
-          </div>
-        </div>
-
-        {message && (
-          <div style={{ marginBottom: 18, padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,0.12)', color: '#f87171' }}>
-            {message}
-          </div>
-        )}
-
-        <div className="table-card">
-          <div className="table-card-head">
-            <h3 className="card-title"><Package size={18} /> Products Needing Reorder</h3>
-            <span className="alert-badge">{reorderRows.length} RESTOCK ALERTS</span>
-          </div>
-
-          <div className="table-wrapper">
-            <table className="reorder-table">
-              <thead>
-                <tr>
-                  <th>PRODUCT</th>
-                  <th className="text-right">CURRENT STOCK</th>
-                  <th className="text-right">REORDER POINT</th>
-                  <th className="text-right">AVG DAILY DEMAND</th>
-                  <th className="text-right">LEAD TIME</th>
-                  <th className="text-right">SAFETY STOCK</th>
-                  <th className="text-right">RECOMMENDED ORDER</th>
-                  <th className="text-center">STATUS</th>
-                  <th className="text-center">ACTION</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reorderRows.map((item) => {
-                  const stock = Number(item.currentStock ?? 0);
-                  const rop = Number(item.reorderPoint ?? 0);
-                  const safety = Number(item.safetyStock ?? 0);
-                  const recQty =
-                    Number(item.suggestedReorderQuantity || 0) ||
-                    Math.max(10, rop - stock + 10);
-                  const pillClass =
-                    stock === 0 ? 'outofstock' : stock <= safety ? 'critical' : 'lowstock';
-                  const pillText =
-                    stock === 0 ? 'Out of Stock' : stock <= safety ? 'Critical' : 'Reorder Now';
-
-                  return (
-                    <tr key={item.productId || item.sku || item.productName}>
-                      <td>
-                        <span className="prod-name-text">{item.productName}</span>
-                        <span className="prod-sku-text">{item.sku || item.category || ''}</span>
-                      </td>
-                      <td className={`text-right${stock === 0 ? ' stock-zero' : ''}`}>{stock}</td>
-                      <td className="text-right">{rop}</td>
-                      <td className="text-right">{Number(item.averageDailyDemand ?? 0).toFixed(2)}/d</td>
-                      <td className="text-right">{item.leadTimeDays ?? item.leadTime ?? 7}d</td>
-                      <td className="text-right">{safety}</td>
-                      <td className="text-right rec-order-text">+{recQty} units</td>
-                      <td className="text-center">
-                        <div className="status-cell-wrapper">
-                          <span className={`status-pill ${pillClass}`}>{pillText}</span>
-                          {item.daysUntilStockout !== null && item.daysUntilStockout !== undefined && (
-                            <span className="status-sub-text">
-                              {(() => {
-                                const d = Math.max(0, Math.round(Number(item.daysUntilStockout)));
-                                return d === 0
-                                  ? 'Immediate restock'
-                                  : `~${d} ${d === 1 ? 'day' : 'days'} left`;
-                              })()}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="text-center">
-                        <button
-                          type="button"
-                          className="btn-restock"
-                          onClick={() => handleOpenModal(item)}
-                        >
-                          <Plus size={14} weight="bold" /> Restock
-                        </button>
-                      </td>
+              <div className="table-wrapper">
+                <table className="reorder-table">
+                  <thead>
+                    <tr>
+                      <th>PRODUCT</th>
+                      <th className="text-right">CURRENT STOCK</th>
+                      <th className="text-right">REORDER POINT</th>
+                      <th className="text-right">AVG DAILY DEMAND</th>
+                      <th className="text-right">LEAD TIME</th>
+                      <th className="text-right">SAFETY STOCK</th>
+                      <th className="text-right">RECOMMENDED ORDER</th>
+                      <th className="text-center">STATUS</th>
+                      <th className="text-center">ACTION</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {reorderRows.map((item) => {
+                      const stock = Number(item.currentStock ?? 0);
+                      const rop = Number(item.reorderPoint ?? 0);
+                      const safety = Number(item.safetyStock ?? 0);
+                      const recQty =
+                        Number(item.suggestedReorderQuantity || 0) ||
+                        Math.max(10, rop - stock + 10);
+                      const pillClass =
+                        stock === 0 ? 'outofstock' : stock <= safety ? 'critical' : 'lowstock';
+                      const pillText =
+                        stock === 0 ? 'Out of Stock' : stock <= safety ? 'Critical' : 'Reorder Now';
+                      const stockoutLabel =
+                        item.daysUntilStockout !== null && item.daysUntilStockout !== undefined
+                          ? formatDaysUntilStockout(item.daysUntilStockout)
+                          : '';
 
-          {!loading && reorderRows.length === 0 && (
-            <div className="empty-state">
-              <CheckCircle size={48} className="empty-icon" />
-              <h3>All products are in safe stock levels!</h3>
-              <p>No products currently require inventory restock.</p>
+                      return (
+                        <tr key={item.productId || item.sku || item.productName}>
+                          <td>
+                            <span className="prod-name-text">{item.productName}</span>
+                            <span className="prod-sku-text">{item.sku || item.category || ''}</span>
+                          </td>
+                          <td className={`text-right${stock === 0 ? ' stock-zero' : ''}`}>{stock}</td>
+                          <td className="text-right">{rop}</td>
+                          <td className="text-right">{Number(item.averageDailyDemand ?? 0).toFixed(2)}/d</td>
+                          <td className="text-right">{getProductLeadTime(item)}d</td>
+                          <td className="text-right">{safety}</td>
+                          <td className="text-right rec-order-text">+{recQty} units</td>
+                          <td className="text-center">
+                            <div className="status-cell-wrapper">
+                              <span className={`status-pill ${pillClass}`}>{pillText}</span>
+                              {stockoutLabel && (
+                                <span className="status-sub-text">
+                                  {stockoutLabel === 'Immediate restock' ? stockoutLabel : `~${stockoutLabel} left`}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="text-center">
+                            <button
+                              type="button"
+                              className="btn-restock"
+                              onClick={() => handleOpenModal(item)}
+                            >
+                              <Plus size={14} weight="bold" /> Restock
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {!loading && reorderRows.length === 0 && (
+                <div className="empty-state">
+                  <CheckCircle size={48} className="empty-icon" />
+                  <h3>All products are in safe stock levels!</h3>
+                  <p>No products currently require inventory restock.</p>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        </>
+          </>
         )}
       </div>
 
-      {activeProduct &&
-        createPortal(
-          <div className="modal-backdrop active reorder-modal-backdrop" onClick={() => setActiveProduct(null)}>
-            <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-head">
-                <h3>Update Stock Level</h3>
-                <button type="button" className="modal-close" onClick={() => setActiveProduct(null)}>
-                  &times;
-                </button>
-              </div>
-              <div className="modal-body">
-                <p className="stock-info-text">
-                  <strong>{activeProduct.productName}</strong> — Current Stock:{' '}
-                  {activeProduct.currentStock ?? 0} | Reorder Point: {activeProduct.reorderPoint ?? 0}
-                </p>
-                <div className="field full-width">
-                  <label htmlFor="stockAddQuantity">Units to Restock / Add</label>
-                  <input
-                    id="stockAddQuantity"
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={addQty}
-                    onChange={(e) => setAddQty(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="modal-foot">
-                <button type="button" className="btn btn-outline" onClick={() => setActiveProduct(null)}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-gradient"
-                  disabled={saving}
-                  onClick={handleSaveRestock}
-                >
-                  {saving ? 'Updating...' : 'Update Stock'}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <RestockModal
+        open={Boolean(activeProduct)}
+        productName={activeProduct?.productName}
+        currentStock={activeProduct?.currentStock ?? 0}
+        reorderPoint={activeProduct?.reorderPoint ?? 0}
+        quantity={addQty}
+        onQuantityChange={setAddQty}
+        saving={saving}
+        inputLabel="Units to Restock / Add"
+        backdropClassName="reorder-modal-backdrop"
+        onClose={() => setActiveProduct(null)}
+        onConfirm={handleSaveRestock}
+      />
     </MainLayout>
   );
 }

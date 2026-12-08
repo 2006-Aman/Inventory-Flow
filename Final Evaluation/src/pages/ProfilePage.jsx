@@ -25,8 +25,8 @@ import {
   UserGear
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { apiGet } from '../api/apiClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useData } from '../context/DataContext.jsx';
 import '../styles/profile.css';
 
 const TABS = [
@@ -38,10 +38,10 @@ const TABS = [
 
 export default function ProfilePage() {
   const { user, updateUser, updatePassword } = useAuth();
+  const { sales, refreshSales } = useData();
   const fileInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('pane-account');
-  const [salesCount, setSalesCount] = useState(0);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -64,12 +64,10 @@ export default function ProfilePage() {
   }, [user]);
 
   useEffect(() => {
-    apiGet('/api/sales')
-      .then((sales) => {
-        setSalesCount(Array.isArray(sales) ? sales.length : 0);
-      })
-      .catch(() => setSalesCount(0));
-  }, []);
+    refreshSales();
+  }, [refreshSales]);
+
+  const salesCount = sales.length;
 
   const showToast = (message, isError = false) => {
     setToast({ visible: true, message, isError });

@@ -7,6 +7,13 @@ import { useAuth } from './AuthContext.jsx';
 
 const DataContext = createContext(null);
 
+const CACHE_TTL = {
+  products: 15000,
+  sales: 15000,
+  categories: 30000,
+  forecast: 20000
+};
+
 export function DataProvider({ children }) {
   const { isAuthenticated, user } = useAuth();
 
@@ -22,134 +29,131 @@ export function DataProvider({ children }) {
 
   const inflightRef = useRef({ products: null, sales: null, categories: null, forecast: null });
   const lastFetchedRef = useRef({ products: 0, sales: 0, categories: 0, forecast: 0 });
+  const cacheRef = useRef({ products: [], sales: [], categories: [], forecast: null });
+  const loadedRef = useRef({ products: false, sales: false, categories: false, forecast: false });
   const activeUserId = user?.id || user?._id || null;
 
-  const refreshProducts = useCallback(async ({ force = false } = {}) => {
-    if (!isAuthenticated) return [];
-    const now = Date.now();
-    if (!force && productsLoaded && now - lastFetchedRef.current.products < 15000) {
-      return products;
-    }
-    if (inflightRef.current.products) return inflightRef.current.products;
+  const fetchWithCache = useCallback(
+    async ({ key, fetcher, setter, setLoaded, force = false }) => {
+      if (!isAuthenticated) return cacheRef.current[key];
 
-    const req = getProducts()
-      .then((list) => {
-        const safe = Array.isArray(list) ? list : [];
-        setProducts(safe);
-        setProductsLoaded(true);
-        lastFetchedRef.current.products = Date.now();
-        return safe;
-      })
-      .catch(() => {
-        setProductsLoaded(true);
-        return products;
-      })
-      .finally(() => {
-        inflightRef.current.products = null;
-      });
+      const now = Date.now();
+      const isFresh =
+        !force &&
+        loadedRef.current[key] &&
+        now - lastFetchedRef.current[key] < CACHE_TTL[key];
 
-    inflightRef.current.products = req;
-    return req;
-  }, [isAuthenticated, productsLoaded, products]);
+      if (isFresh) return cacheRef.current[key];
+      if (inflightRef.current[key]) return inflightRef.current[key];
 
-  const refreshSales = useCallback(async ({ force = false } = {}) => {
-    if (!isAuthenticated) return [];
-    const now = Date.now();
-    if (!force && salesLoaded && now - lastFetchedRef.current.sales < 15000) {
-      return sales;
-    }
-    if (inflightRef.current.sales) return inflightRef.current.sales;
+      const request = fetcher()
+        .then((result) => {
+          cacheRef.current[key] = result;
+          loadedRef.current[key] = true;
+          lastFetchedRef.current[key] = Date.now();
+          setter(result);
+          setLoaded?.(true);
+          return result;
+        })
+        .catch(() => {
+          loadedRef.current[key] = true;
+          setLoaded?.(true);
+          return cacheRef.current[key];
+        })
+        .finally(() => {
+          inflightRef.current[key] = null;
+        });
 
-    const req = getSales()
-      .then((list) => {
-        const safe = (Array.isArray(list) ? list : []).sort(
-          (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
-        );
-        setSales(safe);
-        setSalesLoaded(true);
-        lastFetchedRef.current.sales = Date.now();
-        return safe;
-      })
-      .catch(() => {
-        setSalesLoaded(true);
-        return sales;
-      })
-      .finally(() => {
-        inflightRef.current.sales = null;
-      });
+      inflightRef.current[key] = request;
+      return request;
+    },
+    [isAuthenticated]
+  );
 
-    inflightRef.current.sales = req;
-    return req;
-  }, [isAuthenticated, salesLoaded, sales]);
+  const refreshProducts = useCallback(
+    ({ force = false } = {}) =>
+      fetchWithCache({
+        key: 'products',
+        force,
+        fetcher: async () => {
+          const list = await getProducts();
+          return Array.isArray(list) ? list : [];
+        },
+        setter: setProducts,
+        setLoaded: setProductsLoaded
+      }),
+    [fetchWithCache]
+  );
 
-  const refreshCategories = useCallback(async ({ force = false } = {}) => {
-    if (!isAuthenticated) return [];
-    const now = Date.now();
-    if (!force && lastFetchedRef.current.categories > 0 && now - lastFetchedRef.current.categories < 30000) {
-      return categories;
-    }
-    if (inflightRef.current.categories) return inflightRef.current.categories;
+  const refreshSales = useCallback(
+    ({ force = false } = {}) =>
+      fetchWithCache({
+        key: 'sales',
+        force,
+        fetcher: async () => {
+          const list = await getSales();
+          return (Array.isArray(list) ? list : []).sort(
+            (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+          );
+        },
+        setter: setSales,
+        setLoaded: setSalesLoaded
+      }),
+    [fetchWithCache]
+  );
 
-    const req = getCategories()
-      .then((list) => {
-        const safe = Array.isArray(list) ? list : [];
-        setCategories(safe);
-        lastFetchedRef.current.categories = Date.now();
-        return safe;
-      })
-      .catch(() => categories)
-      .finally(() => {
-        inflightRef.current.categories = null;
-      });
+  const refreshCategories = useCallback(
+    ({ force = false } = {}) =>
+      fetchWithCache({
+        key: 'categories',
+        force,
+        fetcher: async () => {
+          const list = await getCategories();
+          return Array.isArray(list) ? list : [];
+        },
+        setter: setCategories
+      }),
+    [fetchWithCache]
+  );
 
-    inflightRef.current.categories = req;
-    return req;
-  }, [isAuthenticated, categories]);
+  const refreshForecast = useCallback(
+    ({ force = false } = {}) =>
+      fetchWithCache({
+        key: 'forecast',
+        force,
+        fetcher: async () => {
+          const res = await getForecastOverview({ forecastDays: 7 });
+          return res || cacheRef.current.forecast;
+        },
+        setter: setForecastOverview,
+        setLoaded: setForecastLoaded
+      }),
+    [fetchWithCache]
+  );
 
-  const refreshForecast = useCallback(async ({ force = false } = {}) => {
-    if (!isAuthenticated) return null;
-    const now = Date.now();
-    if (!force && forecastLoaded && now - lastFetchedRef.current.forecast < 20000) {
-      return forecastOverview;
-    }
-    if (inflightRef.current.forecast) return inflightRef.current.forecast;
-
-    const req = getForecastOverview({ forecastDays: 7 })
-      .then((res) => {
-        if (res) setForecastOverview(res);
-        setForecastLoaded(true);
-        lastFetchedRef.current.forecast = Date.now();
-        return res;
-      })
-      .catch(() => {
-        setForecastLoaded(true);
-        return forecastOverview;
-      })
-      .finally(() => {
-        inflightRef.current.forecast = null;
-      });
-
-    inflightRef.current.forecast = req;
-    return req;
-  }, [isAuthenticated, forecastLoaded, forecastOverview]);
-
-  const refreshAll = useCallback(async (force = true) => {
-    if (!isAuthenticated) return;
-    setSyncing(true);
-    try {
-      await Promise.all([
-        refreshProducts({ force }),
-        refreshSales({ force }),
-        refreshCategories({ force }),
-        refreshForecast({ force })
-      ]);
-    } finally {
-      setSyncing(false);
-    }
-  }, [isAuthenticated, refreshProducts, refreshSales, refreshCategories, refreshForecast]);
+  const refreshAll = useCallback(
+    async (force = true) => {
+      if (!isAuthenticated) return;
+      setSyncing(true);
+      try {
+        await Promise.all([
+          refreshProducts({ force }),
+          refreshSales({ force }),
+          refreshCategories({ force }),
+          refreshForecast({ force })
+        ]);
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [isAuthenticated, refreshProducts, refreshSales, refreshCategories, refreshForecast]
+  );
 
   useEffect(() => {
     if (!isAuthenticated) {
+      cacheRef.current = { products: [], sales: [], categories: [], forecast: null };
+      loadedRef.current = { products: false, sales: false, categories: false, forecast: false };
+      lastFetchedRef.current = { products: 0, sales: 0, categories: 0, forecast: 0 };
       setProducts([]);
       setSales([]);
       setCategories([]);
@@ -157,18 +161,14 @@ export function DataProvider({ children }) {
       setProductsLoaded(false);
       setSalesLoaded(false);
       setForecastLoaded(false);
-      lastFetchedRef.current = { products: 0, sales: 0, categories: 0, forecast: 0 };
       return;
     }
+
     refreshAll(true);
-    // Only re-seed cache when authenticated session or user ID changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, activeUserId]);
+  }, [isAuthenticated, activeUserId, refreshAll]);
 
   useEffect(() => {
-    const onInventoryUpdated = () => {
-      refreshAll(true);
-    };
+    const onInventoryUpdated = () => refreshAll(true);
     window.addEventListener('inventory-updated', onInventoryUpdated);
     return () => window.removeEventListener('inventory-updated', onInventoryUpdated);
   }, [refreshAll]);

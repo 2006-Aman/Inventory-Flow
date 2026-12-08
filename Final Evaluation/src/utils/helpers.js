@@ -80,6 +80,18 @@ export function formatDateTime(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function formatDateInput(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function formatDaysUntilStockout(days) {
+  if (days === null || days === undefined) return '∞';
+  const rounded = Math.max(0, Math.round(Number(days)));
+  if (rounded === 0) return 'Immediate restock';
+  return `${rounded} ${rounded === 1 ? 'day' : 'days'}`;
+}
+
 export function getStoreName() {
   return getSystemSettings().storeName || 'Inventory Flow Mart';
 }

@@ -6,5 +6,16 @@ export default defineConfig({
   server: {
     port: 5173,
     open: false
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'charts-vendor': ['chart.js', 'react-chartjs-2'],
+          'icons-vendor': ['@phosphor-icons/react']
+        }
+      }
+    }
   }
 });

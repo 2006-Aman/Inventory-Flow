@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -12,6 +12,14 @@ import MainLayout from '../components/MainLayout.jsx';
 import { createSale } from '../api/salesApi.js';
 import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDate } from '../utils/helpers.js';
+import {
+  buildProductMap,
+  getEntityId,
+  getProductPrice,
+  getProductStock,
+  getSaleProfit,
+  getSaleRevenue
+} from '../utils/inventoryHelpers.js';
 import { calculateStockStatus } from '../utils/reorderPoint.js';
 import '../styles/sales.css';
 
@@ -39,15 +47,17 @@ export default function SalesPage() {
     refreshSales();
   }, [refreshProducts, refreshSales]);
 
+  const productMap = useMemo(() => buildProductMap(products), [products]);
+
   const selectedProduct = useMemo(
-    () => products.find((p) => String(p.id || p._id) === String(selectedProductId)) || null,
-    [products, selectedProductId]
+    () => productMap.get(String(selectedProductId)) || null,
+    [productMap, selectedProductId]
   );
 
   const productMeta = useMemo(() => {
     if (!selectedProduct) return null;
-    const stock = Number(selectedProduct.currentStock ?? selectedProduct.stock ?? 0);
-    const price = Number(selectedProduct.sellingPrice ?? selectedProduct.price ?? 0);
+    const stock = getProductStock(selectedProduct);
+    const price = getProductPrice(selectedProduct);
     const cost = Number(selectedProduct.costPrice ?? 0);
     const unitProfit = price - cost;
     const status = calculateStockStatus(
@@ -72,18 +82,11 @@ export default function SalesPage() {
     let revenue = 0;
     let profit = 0;
     todays.forEach((s) => {
-      const qty = Number(s.quantity || 1);
-      const total = Number(s.totalAmount ?? s.total ?? qty * Number(s.sellingPrice || 0));
-      revenue += total;
-      const prod = products.find(
-        (p) => String(p.id || p._id) === String(s.productId?._id || s.productId)
-      );
-      const cost = Number(prod?.costPrice ?? 0);
-      const sell = Number(s.sellingPrice ?? prod?.price ?? 0);
-      profit += qty * (sell - cost);
+      revenue += getSaleRevenue(s, productMap);
+      profit += getSaleProfit(s, productMap);
     });
     return { orders: todays.length, revenue, profit };
-  }, [sales, products]);
+  }, [sales, productMap]);
 
   const recentSales = useMemo(
     () => [...sales].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 8),
@@ -100,8 +103,8 @@ export default function SalesPage() {
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty <= 0) {
       nextErrors.quantity = 'Enter a quantity greater than 0.';
-    } else if (selectedProduct && qty > Number(selectedProduct.currentStock ?? selectedProduct.stock ?? 0)) {
-      nextErrors.quantity = `Insufficient stock. Only ${selectedProduct.currentStock ?? selectedProduct.stock ?? 0} units available.`;
+    } else if (selectedProduct && qty > getProductStock(selectedProduct)) {
+      nextErrors.quantity = `Insufficient stock. Only ${getProductStock(selectedProduct)} units available.`;
     }
 
     setErrors(nextErrors);
@@ -112,7 +115,7 @@ export default function SalesPage() {
       setMessage({ text: 'Recording sale & updating inventory...', type: 'loading' });
 
       const res = await createSale({
-        productId: selectedProduct.id || selectedProduct._id,
+        productId: getEntityId(selectedProduct),
         quantity: qty,
         sellingPrice: productMeta.price,
         customerName: customerName.trim() || 'Walk-in Customer',
@@ -174,8 +177,8 @@ export default function SalesPage() {
                 >
                   <option value="">-- Select a product --</option>
                   {products.map((p) => {
-                    const pid = p.id || p._id;
-                    const stock = Number(p.currentStock ?? p.stock ?? 0);
+                    const pid = getEntityId(p);
+                    const stock = getProductStock(p);
                     return (
                       <option key={pid} value={pid}>
                         {p.name} (Stock: {stock}){stock <= 0 ? ' - OUT OF STOCK' : ''}
@@ -302,7 +305,7 @@ export default function SalesPage() {
                 <p style={{ color: '#64748b', fontSize: 13 }}>No sales logged yet.</p>
               ) : (
                 recentSales.map((s) => (
-                  <div className="recent-sale-item" key={s.id || s._id}>
+                  <div className="recent-sale-item" key={getEntityId(s)}>
                     <div className="recent-sale-left">
                       <span className="recent-sale-title">{s.productName || 'Product'}</span>
                       <span className="recent-sale-sub">
@@ -311,7 +314,7 @@ export default function SalesPage() {
                       </span>
                     </div>
                     <span className="recent-sale-price">
-                      {formatCurrency(s.totalAmount ?? s.total ?? 0)}
+                      {formatCurrency(getSaleRevenue(s, productMap))}
                     </span>
                   </div>
                 ))
