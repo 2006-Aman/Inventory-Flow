@@ -65,11 +65,15 @@ export default function Topbar({
 
   useEffect(() => {
     const syncFromStorage = () => setTheme(getInitialTheme());
-    window.addEventListener('themechange', (e) => {
+    const handleThemeChange = (e) => {
       if (e.detail?.theme) setTheme(e.detail.theme);
-    });
+    };
+    window.addEventListener('themechange', handleThemeChange);
     window.addEventListener('storage', syncFromStorage);
-    return () => window.removeEventListener('storage', syncFromStorage);
+    return () => {
+      window.removeEventListener('themechange', handleThemeChange);
+      window.removeEventListener('storage', syncFromStorage);
+    };
   }, []);
 
   useEffect(() => {
