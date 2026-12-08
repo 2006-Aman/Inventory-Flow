@@ -1,0 +1,169 @@
+/* ==========================================
+   HELP & SUPPORT PAGE STYLES (Ported from CE-1/help.html)
+   ========================================== */
+
+.help-glass-card {
+  background: linear-gradient(135deg, rgba(13, 20, 36, 0.95) 0%, rgba(18, 30, 54, 0.95) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+}
+
+.help-cat-card {
+  background: #0d1424;
+  border: 1px solid #1c2840;
+  border-radius: 18px;
+  padding: 24px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.help-cat-card:hover {
+  transform: translateY(-4px);
+  border-color: #0284c7;
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.2);
+  background: #111c34;
+}
+
+.help-search-input {
+  width: 100%;
+  background: #070b14;
+  border: 1px solid #1c2840;
+  border-radius: 9999px;
+  padding: 14px 24px 14px 52px;
+  color: #ffffff;
+  font-size: 14.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.help-search-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+.tag-pill {
+  background: rgba(7, 11, 20, 0.8);
+  border: 1px solid #1c2840;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 9999px !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tag-pill:hover,
+.tag-pill.active {
+  border-color: #38bdf8;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.faq-accordion-item {
+  background: #070b14;
+  border: 1px solid #1c2840;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.faq-accordion-item:hover {
+  border-color: #38bdf8;
+}
+
+.faq-accordion-head {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.faq-accordion-head h4 {
+  margin: 0;
+  font-size: 15px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.faq-caret {
+  color: #38bdf8;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.faq-accordion-item.active .faq-caret {
+  transform: rotate(180deg);
+}
+
+.faq-accordion-body {
+  display: none;
+  padding: 16px 24px 22px;
+  font-size: 13.5px;
+  color: #94a3b8;
+  line-height: 1.65;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.faq-accordion-item.active .faq-accordion-body {
+  display: block;
+  animation: faqOpen 0.25s ease;
+}
+
+.help-support-box {
+  padding: 24px 32px;
+  background: #070b14;
+  border: 1px solid #1c2840;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+@keyframes faqOpen {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Light theme overrides */
+body.theme-light .help-glass-card,
+body.theme-light .help-cat-card,
+body.theme-light .help-support-box {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-light .help-glass-card h2,
+body.theme-light .help-glass-card h3,
+body.theme-light .help-cat-card h3,
+body.theme-light .faq-accordion-head h4,
+body.theme-light .help-support-box h4 {
+  color: #0f172a !important;
+}
+
+body.theme-light .help-search-input,
+body.theme-light .faq-accordion-item {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .tag-pill {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+body.theme-light .faq-accordion-body {
+  color: #475569;
+  border-top-color: #e2e8f0;
+}

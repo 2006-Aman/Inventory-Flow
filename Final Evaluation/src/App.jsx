@@ -1,11 +1,14 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import ComingSoonPage from './pages/ComingSoonPage.jsx';
 import AddProductPage from './pages/AddProductPage.jsx';
+import ComingSoonPage from './pages/ComingSoonPage.jsx';
+import HelpPage from './pages/HelpPage.jsx';
 import InventoryPage from './pages/InventoryPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 
 export default function App() {
@@ -101,7 +104,7 @@ export default function App() {
             path="/profile"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="User Profile" owner="Person 1" sourceFile="profile.html" />
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
@@ -109,7 +112,7 @@ export default function App() {
             path="/settings"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Settings" owner="Person 1" sourceFile="settings.html" />
+                <SettingsPage />
               </ProtectedRoute>
             }
           />
@@ -117,7 +120,7 @@ export default function App() {
             path="/help"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Help & Support" owner="Person 1" sourceFile="help.html" />
+                <HelpPage />
               </ProtectedRoute>
             }
           />
