@@ -666,6 +666,8 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .card-panel.full-width {
@@ -754,6 +756,9 @@ body {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 6px;
 }
 
 .prod-bar-item {
@@ -766,17 +771,25 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     font-size: 12.5px;
+    min-width: 0;
 }
 
 .prod-bar-name {
     font-weight: 700;
     color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .prod-bar-val {
     font-weight: 800;
     color: #94a3b8;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .progress-track {
@@ -960,6 +973,9 @@ body {
     gap: 14px;
     position: relative;
     padding-left: 12px;
+    padding-right: 6px;
+    max-height: 235px;
+    overflow-y: auto;
 }
 
 .timeline-feed-list::before {
@@ -974,13 +990,17 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     position: relative;
+    min-width: 0;
 }
 
 .timeline-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
 }
 
 .timeline-dot {
@@ -989,18 +1009,25 @@ body {
     border-radius: 50%;
     border: 2px solid #0d1424;
     z-index: 2;
+    flex-shrink: 0;
 }
 
 .timeline-time {
     font-size: 11px;
     color: #64748b;
-    width: 55px;
+    width: 56px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .timeline-desc {
     font-size: 12.5px;
     color: #ffffff;
     font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .timeline-badge {
@@ -1008,6 +1035,13 @@ body {
     font-weight: 800;
     padding: 3px 8px;
     border-radius: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.dash-row-2 .table-responsive {
+    max-height: 250px;
+    overflow-y: auto;
 }
 
 .timeline-badge.blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }

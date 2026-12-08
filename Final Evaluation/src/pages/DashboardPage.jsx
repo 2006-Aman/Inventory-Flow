@@ -32,6 +32,37 @@ import {
 } from '../utils/helpers.js';
 import '../utils/chartTheme.js';
 
+const BUBBLE_GRADIENTS = [
+  'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
+  'linear-gradient(135deg, #059669 0%, #34d399 100%)',
+  'linear-gradient(135deg, #d97706 0%, #fbbf24 100%)',
+  'linear-gradient(135deg, #e11d48 0%, #f43f5e 100%)',
+  'linear-gradient(135deg, #7c3aed 0%, #c084fc 100%)'
+];
+
+const BUBBLE_POSITIONS = [
+  { top: '26%', left: '34%' },
+  { top: '6%', left: '10%' },
+  { top: '4%', left: '54%' },
+  { top: '48%', left: '66%' },
+  { top: '48%', left: '6%' }
+];
+
+const BAR_GRADIENTS = [
+  'linear-gradient(90deg, #38bdf8, #3b82f6)',
+  'linear-gradient(90deg, #34d399, #10b981)',
+  'linear-gradient(90deg, #a78bfa, #6366f1)',
+  'linear-gradient(90deg, #fbbf24, #f59e0b)',
+  'linear-gradient(90deg, #f472b6, #ec4899)'
+];
+
+const TIMELINE_COLORS = [
+  { name: 'blue', hex: '#38bdf8' },
+  { name: 'green', hex: '#34d399' },
+  { name: 'yellow', hex: '#fbbf24' },
+  { name: 'purple', hex: '#c084fc' }
+];
+
 function getProductStock(p) {
   return Number(p?.currentStock ?? p?.stock ?? 0);
 }
@@ -434,7 +465,7 @@ export default function DashboardPage() {
   const recentSales = useMemo(() => {
     return [...sales]
       .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-      .slice(0, 5);
+      .slice(0, 12);
   }, [sales]);
 
   const handleOpenRestock = (prod) => {
@@ -709,15 +740,23 @@ export default function DashboardPage() {
                 <p style={{ color: '#64748b', fontSize: 13 }}>No sales recorded for this period yet.</p>
               ) : (
                 topSellingProducts.map((item, idx) => (
-                  <div className="top-prod-item" key={`${item.name}-${idx}`}>
-                    <div className="top-prod-head">
-                      <span className="top-prod-name">{item.name}</span>
-                      <span className="top-prod-stats">
+                  <div className="prod-bar-item" key={`${item.name}-${idx}`}>
+                    <div className="prod-bar-info">
+                      <span className="prod-bar-name" title={item.name}>
+                        {item.name}
+                      </span>
+                      <span className="prod-bar-val">
                         {item.units} units · {formatCurrency(item.revenue)}
                       </span>
                     </div>
-                    <div className="top-prod-bar">
-                      <div className="top-prod-fill" style={{ width: `${item.pct}%` }} />
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${item.pct}%`,
+                          background: BAR_GRADIENTS[idx % BAR_GRADIENTS.length]
+                        }}
+                      />
                     </div>
                   </div>
                 ))
@@ -811,12 +850,30 @@ export default function DashboardPage() {
               {categorySalesStats.items.length === 0 ? (
                 <p style={{ color: '#64748b', fontSize: 13, margin: 'auto' }}>No category sales yet.</p>
               ) : (
-                categorySalesStats.items.map((cat, idx) => (
-                  <div key={cat.name} className={`orbit-bubble b-${idx + 1}`}>
-                    <strong>{cat.pct}%</strong>
-                    <span>{cat.name}</span>
-                  </div>
-                ))
+                categorySalesStats.items.map((cat, idx) => {
+                  const size = Math.max(66, Math.min(106, cat.pct * 0.9 + 62));
+                  const pos = BUBBLE_POSITIONS[idx % BUBBLE_POSITIONS.length];
+                  return (
+                    <div
+                      key={cat.name}
+                      className="bubble-node"
+                      title={`${cat.name}: ${formatCurrency(cat.revenue)} (${cat.pct}%)`}
+                      style={{
+                        width: size,
+                        height: size,
+                        background: BUBBLE_GRADIENTS[idx % BUBBLE_GRADIENTS.length],
+                        top: pos.top,
+                        left: pos.left,
+                        padding: 6,
+                        boxSizing: 'border-box'
+                      }}
+                    >
+                      <span className="bubble-title">{cat.name}</span>
+                      <span className="bubble-val">{formatCurrency(cat.revenue)}</span>
+                      <span className="bubble-pct">{cat.pct}%</span>
+                    </div>
+                  );
+                })
               )}
             </div>
             <div className="total-sales-bottom-box">
@@ -873,18 +930,27 @@ export default function DashboardPage() {
               {recentSales.length === 0 ? (
                 <p style={{ color: '#64748b', fontSize: 13 }}>No sales recorded yet.</p>
               ) : (
-                recentSales.map((s) => (
-                  <div className="timeline-item" key={s.id || s._id}>
-                    <div className="timeline-dot" />
-                    <div className="timeline-info">
-                      <strong>{s.productName || 'Product Sale'}</strong>
-                      <span>
-                        {s.quantity} units · {s.customerName || s.customer || 'Walk-in Customer'}
+                recentSales.map((s, idx) => {
+                  const tone = TIMELINE_COLORS[idx % TIMELINE_COLORS.length];
+                  const timeStr = s.date
+                    ? new Date(s.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'Just now';
+                  const prodName = s.productName || 'Product Sale';
+                  return (
+                    <div className="timeline-item" key={s.id || s._id || idx}>
+                      <div className="timeline-left">
+                        <span className="timeline-dot" style={{ background: tone.hex }} />
+                        <span className="timeline-time">{timeStr}</span>
+                        <span className="timeline-desc" title={`Sold ${s.quantity} x ${prodName}`}>
+                          Sold {s.quantity} × {prodName}
+                        </span>
+                      </div>
+                      <span className={`timeline-badge ${tone.name}`}>
+                        {formatCurrency(getSaleRevenue(s))}
                       </span>
                     </div>
-                    <span className="timeline-amt">{formatCurrency(getSaleRevenue(s))}</span>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
             <div className="panel-footer-link">
@@ -961,7 +1027,7 @@ export default function DashboardPage() {
                           <td className="text-right">
                             <button
                               type="button"
-                              className="btn-restock-sm"
+                              className="btn-table-action"
                               onClick={() => handleOpenRestock(p)}
                             >
                               + Restock
