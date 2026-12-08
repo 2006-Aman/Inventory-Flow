@@ -1,0 +1,148 @@
+/* React SPA shell compatibility & responsive polish */
+
+.nav-item svg,
+.sidebar-nav a svg,
+.sidebar-menu a svg {
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.nav-item.active svg,
+.sidebar-nav a.active svg,
+.sidebar-menu a.active svg {
+  color: #38bdf8;
+}
+
+body.theme-light .sidebar-nav a.active svg,
+body.theme-light .nav-item.active svg {
+  color: #0284c7;
+}
+
+.user-dropdown-item svg {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+.user-dropdown-item.signout:hover svg {
+  color: #ef4444;
+}
+
+.search-bar svg {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.menu-btn {
+  display: none;
+}
+
+.mobile-close-btn {
+  display: none;
+  margin-left: auto;
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Placeholder / Milestone Handoff Card for Person 2 Routes */
+.handoff-card {
+  background: #0d1424;
+  border: 1px solid #1c2840;
+  border-radius: 20px;
+  padding: 40px 32px;
+  max-width: 680px;
+  margin: 32px auto;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.handoff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #38bdf8;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.handoff-card h2 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.handoff-card p {
+  font-size: 14px;
+  color: #94a3b8;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.handoff-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.theme-light .handoff-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+body.theme-light .handoff-card h2 {
+  color: #0f172a;
+}
+
+body.theme-light .handoff-card p {
+  color: #64748b;
+}
+
+@media (max-width: 960px) {
+  .navbar .navbar-center {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .menu-btn {
+    display: inline-flex !important;
+  }
+
+  .mobile-close-btn {
+    display: inline-flex !important;
+  }
+
+  .sidebar {
+    display: flex !important;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: 200;
+  }
+
+  body.sidebar-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .main-wrapper,
+  .main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
+  .navbar {
+    padding: 10px 16px !important;
+  }
+
+  .date-badge,
+  .time-badge {
+    display: none !important;
+  }
+}
