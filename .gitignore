@@ -8,7 +8,7 @@ node_modules/
 .env.development.local
 .env.test.local
 .env.production.local
-backend/.env
+CE-2/.env
 
 # Logs
 logs
@@ -20,10 +20,10 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Uploads and User Media (keep directory structure)
-backend/uploads/*
-!backend/uploads/.gitkeep
-!backend/uploads/products/
-!backend/uploads/products/.gitkeep
+CE-2/uploads/*
+!CE-2/uploads/.gitkeep
+!CE-2/uploads/products/
+!CE-2/uploads/products/.gitkeep
 
 # Operating System Files
 .DS_Store

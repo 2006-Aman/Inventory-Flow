@@ -262,8 +262,8 @@ app.get('/api', (req, res) => {
 });
 
 // Serve Frontend Web Application Directly
-const frontendPath = fs.existsSync(path.join(__dirname, '..', 'frontend'))
-    ? path.join(__dirname, '..', 'frontend')
+const frontendPath = fs.existsSync(path.join(__dirname, '..', 'CE-1'))
+    ? path.join(__dirname, '..', 'CE-1')
     : path.join(__dirname, '..', 'phase01');
 
 if (fs.existsSync(frontendPath)) {
