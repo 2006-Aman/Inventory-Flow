@@ -914,6 +914,137 @@
     transform: translateY(-1px);
 }
 
+/* Delete Confirmation Modal States */
+.delete-modal-confirm,
+.delete-modal-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 6px 6px;
+    gap: 10px;
+}
+
+.delete-status-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.delete-status-icon.warn {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+}
+
+.delete-status-icon.loading {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #38bdf8;
+}
+
+.delete-status-icon.success {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #34d399;
+}
+
+.delete-modal-status h4 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.delete-modal-status p,
+.delete-confirm-sub {
+    margin: 0;
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.delete-confirm-title {
+    margin: 0;
+    font-size: 15px;
+    color: #e2e8f0;
+    line-height: 1.5;
+}
+
+.delete-confirm-title strong {
+    color: #ffffff;
+}
+
+.delete-error-box {
+    margin-top: 6px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-danger-solid {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 9999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.btn-danger-solid:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+.delete-spin {
+    animation: deleteSpin 0.85s linear infinite;
+}
+
+.delete-tick-pop {
+    animation: deleteTickPop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes deleteSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes deleteTickPop {
+    0% { opacity: 0; transform: scale(0.5); }
+    70% { opacity: 1; transform: scale(1.1); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+body.theme-light .delete-modal-status h4,
+body.theme-light .delete-confirm-title,
+body.theme-light .delete-confirm-title strong {
+    color: #0f172a;
+}
+
+body.theme-light .delete-modal-status p,
+body.theme-light .delete-confirm-sub {
+    color: #475569;
+}
+
 /* RESPONSIVE DESIGN */
 @media (max-width: 1024px) {
     .inventory-toolbar {

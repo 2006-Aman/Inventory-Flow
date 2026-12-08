@@ -8,6 +8,7 @@ import {
   Receipt,
   Trash
 } from '@phosphor-icons/react';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import InvoiceModal from '../components/InvoiceModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
 import { getProducts } from '../api/productApi.js';
@@ -30,6 +31,9 @@ export default function SalesHistoryPage() {
   const [toDate, setToDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedSale, setSelectedSale] = useState(null);
+  const [deleteSaleTarget, setDeleteSaleTarget] = useState(null);
+  const [deleteStatus, setDeleteStatus] = useState('idle');
+  const [deleteError, setDeleteError] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -105,17 +109,36 @@ export default function SalesHistoryPage() {
     return { prod, qty, price, total, profit };
   };
 
-  const handleDeleteSale = async (sale) => {
-    const sid = sale.id || sale._id;
-    if (!window.confirm(`Delete sale for "${sale.productName}" and restore ${sale.quantity} units to stock?`)) {
-      return;
-    }
+  const handleDeleteSale = (sale) => {
+    setDeleteSaleTarget(sale);
+    setDeleteStatus('idle');
+    setDeleteError('');
+  };
+
+  const closeDeleteSaleModal = () => {
+    if (deleteStatus === 'loading') return;
+    setDeleteSaleTarget(null);
+    setDeleteStatus('idle');
+    setDeleteError('');
+  };
+
+  const confirmDeleteSale = async () => {
+    if (!deleteSaleTarget) return;
+    const sid = deleteSaleTarget.id || deleteSaleTarget._id;
     try {
+      setDeleteStatus('loading');
+      setDeleteError('');
       await deleteSale(sid);
       await loadData();
       window.dispatchEvent(new Event('inventory-updated'));
+      setDeleteStatus('success');
+      setTimeout(() => {
+        setDeleteSaleTarget(null);
+        setDeleteStatus('idle');
+      }, 900);
     } catch (err) {
-      setMessage({ text: err.message || 'Failed to delete sale.', type: 'error' });
+      setDeleteStatus('error');
+      setDeleteError(err.message || 'Failed to delete sale.');
     }
   };
 
@@ -331,6 +354,18 @@ export default function SalesHistoryPage() {
             : null
         }
         onClose={() => setSelectedSale(null)}
+      />
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteSaleTarget)}
+        title="Delete Sale Record"
+        itemName={deleteSaleTarget?.productName || 'Sale'}
+        description={`Deleting this sale will restore ${deleteSaleTarget?.quantity || 0} unit(s) back to product stock.`}
+        status={deleteStatus}
+        errorMessage={deleteError}
+        successMessage="Sale deleted & stock restored!"
+        onCancel={closeDeleteSaleModal}
+        onConfirm={confirmDeleteSale}
       />
     </MainLayout>
   );

@@ -14,6 +14,7 @@ import {
   Trash,
   Warning
 } from '@phosphor-icons/react';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
 import { resolveAssetUrl } from '../api/apiClient.js';
 import { getCategories } from '../api/categoryApi.js';
@@ -75,6 +76,11 @@ export default function InventoryPage() {
   const [newStockQty, setNewStockQty] = useState(0);
   const [stockMsg, setStockMsg] = useState({ text: '', type: '' });
   const [stockSaving, setStockSaving] = useState(false);
+
+  // Delete Confirmation Modal state
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteStatus, setDeleteStatus] = useState('idle');
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     const q = searchParams.get('q');
@@ -349,19 +355,39 @@ export default function InventoryPage() {
     }
   };
 
-  const handleDelete = async (product) => {
-    const productId = product.id || product._id;
+  const handleDelete = (product) => {
+    setDeleteTarget(product);
+    setDeleteStatus('idle');
+    setDeleteError('');
+  };
+
+  const closeDeleteModal = () => {
+    if (deleteStatus === 'loading') return;
+    setDeleteTarget(null);
+    setDeleteStatus('idle');
+    setDeleteError('');
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!deleteTarget) return;
+    const productId = deleteTarget.id || deleteTarget._id;
     if (!productId) return;
-    if (!window.confirm(`Are you sure you want to delete "${product.name}"?`)) return;
 
     try {
-      setBanner({ text: 'Deleting product...', type: 'loading' });
+      setDeleteStatus('loading');
+      setDeleteError('');
       await deleteProduct(productId);
       await loadData(false);
       window.dispatchEvent(new Event('inventory-updated'));
-      flashBanner('Product deleted successfully.', 'success');
+      setDeleteStatus('success');
+      setTimeout(() => {
+        setDeleteTarget(null);
+        setDeleteStatus('idle');
+        flashBanner('Product deleted successfully.', 'success');
+      }, 900);
     } catch (err) {
-      setBanner({ text: err.message || 'Unable to delete product.', type: 'error' });
+      setDeleteStatus('error');
+      setDeleteError(err.message || 'Unable to delete product.');
     }
   };
 
@@ -844,6 +870,18 @@ export default function InventoryPage() {
             </div>,
             document.body
           )}
+
+        <ConfirmDeleteModal
+          open={Boolean(deleteTarget)}
+          title="Delete Product"
+          itemName={deleteTarget?.name || ''}
+          description="This will permanently remove the product from your inventory catalog."
+          status={deleteStatus}
+          errorMessage={deleteError}
+          successMessage="Product deleted!"
+          onCancel={closeDeleteModal}
+          onConfirm={confirmDeleteProduct}
+        />
       </div>
     </MainLayout>
   );
