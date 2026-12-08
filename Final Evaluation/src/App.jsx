@@ -2,12 +2,19 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AddProductPage from './pages/AddProductPage.jsx';
-import ComingSoonPage from './pages/ComingSoonPage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import ForecastPage from './pages/ForecastPage.jsx';
 import HelpPage from './pages/HelpPage.jsx';
 import InventoryPage from './pages/InventoryPage.jsx';
+import InvoicesPage from './pages/InvoicesPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import ReorderPage from './pages/ReorderPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
+import SalesHistoryPage from './pages/SalesHistoryPage.jsx';
+import SalesPage from './pages/SalesPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 
@@ -24,7 +31,7 @@ export default function App() {
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Operations Dashboard" owner="Person 2" sourceFile="dashboard.html" />
+                <DashboardPage />
               </ProtectedRoute>
             }
           />
@@ -48,7 +55,7 @@ export default function App() {
             path="/sales"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Sales Entry" owner="Person 2" sourceFile="sales.html" />
+                <SalesPage />
               </ProtectedRoute>
             }
           />
@@ -56,7 +63,7 @@ export default function App() {
             path="/sales-history"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Sales History" owner="Person 2" sourceFile="sales-history.html" />
+                <SalesHistoryPage />
               </ProtectedRoute>
             }
           />
@@ -64,7 +71,7 @@ export default function App() {
             path="/invoices"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Invoices" owner="Person 2" sourceFile="invoices.html" />
+                <InvoicesPage />
               </ProtectedRoute>
             }
           />
@@ -72,7 +79,7 @@ export default function App() {
             path="/reorder"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Reorder Alerts" owner="Person 2" sourceFile="reorder.html" />
+                <ReorderPage />
               </ProtectedRoute>
             }
           />
@@ -80,7 +87,7 @@ export default function App() {
             path="/forecast"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Demand Forecast" owner="Person 2" sourceFile="forecast.html" />
+                <ForecastPage />
               </ProtectedRoute>
             }
           />
@@ -88,7 +95,7 @@ export default function App() {
             path="/analytics"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Analytics" owner="Person 2" sourceFile="analytics.html" />
+                <AnalyticsPage />
               </ProtectedRoute>
             }
           />
@@ -96,7 +103,7 @@ export default function App() {
             path="/reports"
             element={
               <ProtectedRoute>
-                <ComingSoonPage title="Reports" owner="Person 2" sourceFile="reports.html" />
+                <ReportsPage />
               </ProtectedRoute>
             }
           />

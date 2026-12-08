@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, Doughnut, Line, Radar } from 'react-chartjs-2';
 import {
-  Activity,
   ArrowRight,
   Bell,
   ChartBar,
@@ -12,6 +11,7 @@ import {
   Money,
   Plus,
   PlusCircle,
+  Pulse,
   ShoppingBag,
   Star,
   Target,
@@ -555,7 +555,7 @@ export default function DashboardPage() {
 
           <div className="kpi-mini-card">
             <div className="kpi-top">
-              <div className="kpi-icon-box blue"><Activity size={20} /></div>
+              <div className="kpi-icon-box blue"><Pulse size={20} /></div>
               <div className="kpi-meta">
                 <span className="kpi-lbl">Avg Daily Demand</span>
                 <span className="kpi-main-val">{formatNumber(kpis.avgDailyDemand)} units</span>
