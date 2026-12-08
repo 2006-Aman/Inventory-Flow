@@ -9,8 +9,8 @@ import {
   PlusCircle
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts } from '../api/productApi.js';
-import { createSale, getSales } from '../api/salesApi.js';
+import { createSale } from '../api/salesApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDate } from '../utils/helpers.js';
 import { calculateStockStatus } from '../utils/reorderPoint.js';
 import '../styles/sales.css';
@@ -22,9 +22,8 @@ function getLocalDateTimeDefault() {
 }
 
 export default function SalesPage() {
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { products, sales, productsLoaded, salesLoaded, refreshAll, refreshProducts, refreshSales } = useData();
+  const loading = !productsLoaded || !salesLoaded;
   const [submitting, setSubmitting] = useState(false);
 
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -35,23 +34,10 @@ export default function SalesPage() {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [errors, setErrors] = useState({});
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(Array.isArray(salesList) ? salesList : []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   const selectedProduct = useMemo(
     () => products.find((p) => String(p.id || p._id) === String(selectedProductId)) || null,
@@ -145,8 +131,7 @@ export default function SalesPage() {
       setQuantity(1);
       setCustomerName('');
       setSaleDate(getLocalDateTimeDefault());
-      await loadData();
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
     } catch (err) {
       setMessage({ text: err.message || 'Failed to record sale.', type: 'error' });
     } finally {

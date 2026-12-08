@@ -146,3 +146,67 @@ body.theme-light .handoff-card p {
     display: none !important;
   }
 }
+
+/* Amazon-style Top Route Progress Bar & Shimmer Skeletons */
+.route-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 12000;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, #34d399, transparent);
+  background-size: 200% 100%;
+  animation: routeSweep 1s linear infinite;
+}
+
+@keyframes routeSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.amazon-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.55) 25%,
+    rgba(51, 65, 85, 0.75) 50%,
+    rgba(30, 41, 59, 0.55) 75%
+  );
+  background-size: 200% 100%;
+  animation: amazonShimmer 1.35s ease-in-out infinite;
+}
+
+body.theme-light .amazon-skeleton {
+  background: linear-gradient(
+    90deg,
+    #e2e8f0 25%,
+    #f1f5f9 50%,
+    #e2e8f0 75%
+  );
+  background-size: 200% 100%;
+}
+
+@keyframes amazonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-page-wrap {
+  width: 100%;
+}
+
+.skeleton-card {
+  background: #0d1424;
+  border: 1px solid #1a273e;
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.theme-light .skeleton-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}

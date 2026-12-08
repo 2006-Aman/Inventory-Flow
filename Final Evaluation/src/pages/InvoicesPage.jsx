@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { CheckCircle, DownloadSimple, FileText, MagnifyingGlass, Receipt } from '@phosphor-icons/react';
 import InvoiceModal, { buildInvoiceNumber } from '../components/InvoiceModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDate } from '../utils/helpers.js';
 import '../styles/invoice.css';
 
@@ -12,9 +12,8 @@ const ITEMS_PER_PAGE = 8;
 
 export default function InvoicesPage() {
   const [searchParams] = useSearchParams();
-  const [sales, setSales] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { sales, products, salesLoaded, refreshProducts, refreshSales } = useData();
+  const loading = !salesLoaded;
 
   const [search, setSearch] = useState('');
   const [productFilter, setProductFilter] = useState('');
@@ -23,32 +22,18 @@ export default function InvoicesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedSale, setSelectedSale] = useState(null);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      const sortedSales = (Array.isArray(salesList) ? salesList : []).sort(
-        (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
-      );
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(sortedSales);
-
-      const saleIdParam = searchParams.get('saleId');
-      if (saleIdParam) {
-        const matched = sortedSales.find((s) => String(s.id || s._id) === String(saleIdParam));
-        if (matched) setSelectedSale(matched);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [searchParams]);
+  useEffect(() => {
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    const saleIdParam = searchParams.get('saleId');
+    if (saleIdParam && sales.length) {
+      const matched = sales.find((s) => String(s.id || s._id) === String(saleIdParam));
+      if (matched) setSelectedSale(matched);
+    }
+  }, [searchParams, sales]);
 
   const productMap = useMemo(() => {
     const map = new Map();
@@ -184,6 +169,9 @@ export default function InvoicesPage() {
           </div>
         </div>
 
+        {loading && sales.length === 0 ? (
+          <TablePageSkeleton kpis={0} rows={6} />
+        ) : (
         <div className="table-card">
           <table className="sales-table">
             <thead>
@@ -270,6 +258,7 @@ export default function InvoicesPage() {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       <InvoiceModal

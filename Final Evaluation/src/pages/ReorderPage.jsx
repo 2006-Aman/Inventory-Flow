@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -12,50 +12,39 @@ import {
   XCircle
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getForecastOverview } from '../api/forecastApi.js';
-import { getProducts, updateProduct } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { updateProduct } from '../api/productApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { calculateAllProductForecasts } from '../utils/forecastEngine.js';
 import '../styles/reorder.css';
 
 export default function ReorderPage() {
-  const [forecasts, setForecasts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    products,
+    sales,
+    forecastOverview,
+    productsLoaded,
+    forecastLoaded,
+    refreshAll,
+    refreshForecast
+  } = useData();
+  const loading = !productsLoaded && !forecastLoaded;
   const [message, setMessage] = useState('');
 
   const [activeProduct, setActiveProduct] = useState(null);
   const [addQty, setAddQty] = useState(10);
   const [saving, setSaving] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList, forecastRes] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => []),
-        getForecastOverview({ forecastDays: 7 }).catch(() => null)
-      ]);
-      if (forecastRes?.forecasts?.length) {
-        setForecasts(forecastRes.forecasts);
-      } else {
-        setForecasts(
-          calculateAllProductForecasts(
-            Array.isArray(prods) ? prods : [],
-            Array.isArray(salesList) ? salesList : [],
-            7
-          )
-        );
-      }
-    } catch (err) {
-      setMessage(err.message || 'Failed to load reorder alerts.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshForecast();
+  }, [refreshForecast]);
+
+  const forecasts = useMemo(() => {
+    if (forecastOverview?.forecasts?.length) {
+      return forecastOverview.forecasts;
+    }
+    return calculateAllProductForecasts(products, sales, 7);
+  }, [forecastOverview, products, sales]);
 
   const counts = useMemo(() => {
     let safe = 0;
@@ -109,8 +98,7 @@ export default function ReorderPage() {
         stock: newStock
       });
       setActiveProduct(null);
-      await loadData();
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
     } catch (err) {
       setMessage(err.message || 'Failed to update stock.');
     } finally {
@@ -175,6 +163,10 @@ export default function ReorderPage() {
           </div>
         </div>
 
+        {loading && forecasts.length === 0 ? (
+          <TablePageSkeleton kpis={4} rows={5} />
+        ) : (
+        <>
         <div className="kpi-grid-4">
           <div className="kpi-card border-green">
             <div className="kpi-head">
@@ -297,6 +289,8 @@ export default function ReorderPage() {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
 
       {activeProduct &&

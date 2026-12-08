@@ -18,8 +18,8 @@ import {
   Trophy
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { ChartsPageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { useData } from '../context/DataContext.jsx';
 import { getChartPalette } from '../utils/chartTheme.js';
 import { convertCurrency, formatCurrency, getCurrencySymbol } from '../utils/helpers.js';
 import '../utils/chartTheme.js';
@@ -42,9 +42,8 @@ function getSaleProdId(s) {
 }
 
 export default function ReportsPage() {
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { products, sales, productsLoaded, salesLoaded, refreshProducts, refreshSales } = useData();
+  const loading = !productsLoaded || !salesLoaded;
   const [preset, setPreset] = useState('30');
   const [fromDate, setFromDate] = useState(() =>
     formatDateInput(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
@@ -54,23 +53,10 @@ export default function ReportsPage() {
     typeof document !== 'undefined' && document.body.classList.contains('theme-light')
   );
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(Array.isArray(salesList) ? salesList : []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   useEffect(() => {
     const onTheme = (e) => {
@@ -296,6 +282,10 @@ export default function ReportsPage() {
           </div>
         </div>
 
+        {loading && sales.length === 0 ? (
+          <ChartsPageSkeleton kpis={5} />
+        ) : (
+        <>
         <div className="kpi-grid-5">
           <div className="kpi-card border-cyan">
             <div className="kpi-head">
@@ -495,6 +485,8 @@ export default function ReportsPage() {
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
     </MainLayout>
   );

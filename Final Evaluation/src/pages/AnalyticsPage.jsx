@@ -14,8 +14,8 @@ import {
   Trophy
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { ChartsPageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { useData } from '../context/DataContext.jsx';
 import { getChartPalette } from '../utils/chartTheme.js';
 import { convertCurrency, formatCurrency, getCurrencySymbol } from '../utils/helpers.js';
 import '../utils/chartTheme.js';
@@ -35,30 +35,16 @@ function getSaleProdId(s) {
 }
 
 export default function AnalyticsPage() {
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { products, sales, productsLoaded, salesLoaded, refreshProducts, refreshSales } = useData();
+  const loading = !productsLoaded || !salesLoaded;
   const [isLight, setIsLight] = useState(() =>
     typeof document !== 'undefined' && document.body.classList.contains('theme-light')
   );
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(Array.isArray(salesList) ? salesList : []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   useEffect(() => {
     const onTheme = (e) => {
@@ -236,6 +222,10 @@ export default function AnalyticsPage() {
           </span>
         </div>
 
+        {loading && products.length === 0 ? (
+          <ChartsPageSkeleton kpis={4} />
+        ) : (
+        <>
         <div className="kpi-grid-4">
           <div className="kpi-card border-cyan">
             <div className="kpi-head">
@@ -425,6 +415,8 @@ export default function AnalyticsPage() {
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
     </MainLayout>
   );

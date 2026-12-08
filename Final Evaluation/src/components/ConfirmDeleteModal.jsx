@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, CircleNotch, Trash, WarningCircle } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, Package, Trash, WarningCircle } from '@phosphor-icons/react';
+import { resolveAssetUrl } from '../api/apiClient.js';
 
 export default function ConfirmDeleteModal({
   open,
   title = 'Delete Item',
   itemName = '',
+  itemImage = '',
   description = 'This action cannot be undone.',
   status = 'idle', // 'idle' | 'loading' | 'success' | 'error'
   errorMessage = '',
@@ -12,9 +15,16 @@ export default function ConfirmDeleteModal({
   onCancel,
   onConfirm
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [itemImage, open]);
+
   if (!open) return null;
 
   const isBusy = status === 'loading' || status === 'success';
+  const resolvedImg = itemImage && !imgFailed ? resolveAssetUrl(itemImage) : '';
 
   return createPortal(
     <div
@@ -56,8 +66,19 @@ export default function ConfirmDeleteModal({
 
           {(status === 'idle' || status === 'error') && (
             <div className="delete-modal-confirm">
-              <div className="delete-status-icon warn">
-                <Trash size={28} weight="duotone" />
+              <div className="delete-product-preview">
+                {resolvedImg ? (
+                  <img
+                    src={resolvedImg}
+                    alt={itemName || 'Product'}
+                    className="delete-product-img"
+                    onError={() => setImgFailed(true)}
+                  />
+                ) : (
+                  <div className="delete-product-fallback">
+                    <Package size={32} weight="duotone" />
+                  </div>
+                )}
               </div>
               <p className="delete-confirm-title">
                 Are you sure you want to delete{' '}

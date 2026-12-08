@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Line } from 'react-chartjs-2';
 import {
@@ -14,20 +14,27 @@ import {
   Warning
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getForecastOverview, simulateForecast } from '../api/forecastApi.js';
-import { getProducts } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { ChartsPageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { simulateForecast } from '../api/forecastApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { getChartPalette } from '../utils/chartTheme.js';
 import { calculateAllProductForecasts } from '../utils/forecastEngine.js';
 import '../utils/chartTheme.js';
 import '../styles/forecast.css';
 
 export default function ForecastPage() {
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [forecasts, setForecasts] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    products,
+    sales,
+    forecastOverview,
+    productsLoaded,
+    salesLoaded,
+    forecastLoaded,
+    refreshProducts,
+    refreshSales,
+    refreshForecast
+  } = useData();
+  const loading = !productsLoaded && !salesLoaded && !forecastLoaded;
   const [isLight, setIsLight] = useState(() =>
     typeof document !== 'undefined' && document.body.classList.contains('theme-light')
   );
@@ -41,34 +48,18 @@ export default function ForecastPage() {
   const [simOutput, setSimOutput] = useState(null);
   const [simLoading, setSimLoading] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList, forecastRes] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => []),
-        getForecastOverview({ forecastDays: 7 }).catch(() => null)
-      ]);
-      const safeProds = Array.isArray(prods) ? prods : [];
-      const safeSales = Array.isArray(salesList) ? salesList : [];
-      setProducts(safeProds);
-      setSales(safeSales);
-
-      if (forecastRes?.forecasts?.length) {
-        setForecasts(forecastRes.forecasts);
-        setSummary(forecastRes.summary || null);
-      } else {
-        setForecasts(calculateAllProductForecasts(safeProds, safeSales, 7));
-        setSummary(null);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+    refreshForecast();
+  }, [refreshProducts, refreshSales, refreshForecast]);
+
+  const forecasts = useMemo(() => {
+    if (forecastOverview?.forecasts?.length) return forecastOverview.forecasts;
+    return calculateAllProductForecasts(products, sales, 7);
+  }, [forecastOverview, products, sales]);
+
+  const summary = forecastOverview?.summary || null;
 
   useEffect(() => {
     const onTheme = (e) => {
@@ -238,6 +229,10 @@ export default function ForecastPage() {
           </div>
         </div>
 
+        {loading && forecasts.length === 0 ? (
+          <ChartsPageSkeleton kpis={4} />
+        ) : (
+        <>
         <div className="kpi-grid-4">
           <div className="kpi-card border-cyan">
             <div className="kpi-head">
@@ -447,6 +442,8 @@ export default function ForecastPage() {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </MainLayout>
   );

@@ -16,9 +16,10 @@ import {
 } from '@phosphor-icons/react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
+import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
 import { resolveAssetUrl } from '../api/apiClient.js';
-import { getCategories } from '../api/categoryApi.js';
-import { deleteProduct, getProducts, updateProduct } from '../api/productApi.js';
+import { deleteProduct, updateProduct } from '../api/productApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDateTime, formatNumber } from '../utils/helpers.js';
 import { calculateReorderPoint, calculateStockStatus } from '../utils/reorderPoint.js';
 import '../styles/inventory.css';
@@ -51,10 +52,15 @@ function matchesStatusFilter(productStatus, filterValue) {
 
 export default function InventoryPage() {
   const [searchParams] = useSearchParams();
-
-  const [products, setProducts] = useState([]);
-  const [apiCategories, setApiCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    products,
+    categories: apiCategories,
+    productsLoaded,
+    refreshProducts,
+    refreshCategories,
+    refreshAll
+  } = useData();
+  const loading = !productsLoaded;
   const [banner, setBanner] = useState({ text: '', type: '' });
 
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
@@ -90,31 +96,10 @@ export default function InventoryPage() {
     }
   }, [searchParams]);
 
-  const loadData = useCallback(async (showLoadingBanner = false) => {
-    try {
-      if (showLoadingBanner) {
-        setBanner({ text: 'Loading inventory...', type: 'loading' });
-      }
-      setLoading(true);
-      const [prods, cats] = await Promise.all([
-        getProducts(),
-        getCategories().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setApiCategories(Array.isArray(cats) ? cats : []);
-      if (showLoadingBanner) {
-        setBanner({ text: '', type: '' });
-      }
-    } catch (err) {
-      setBanner({ text: err.message || 'Unable to load inventory.', type: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData(true);
-  }, [loadData]);
+    refreshProducts();
+    refreshCategories();
+  }, [refreshProducts, refreshCategories]);
 
   const categories = useMemo(() => {
     const set = new Set([
@@ -290,8 +275,7 @@ export default function InventoryPage() {
       }
 
       await updateProduct(productId, payload);
-      await loadData(false);
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
 
       setEditMsg({ text: 'Product updated successfully!', type: 'success' });
       setTimeout(() => {
@@ -340,8 +324,7 @@ export default function InventoryPage() {
         updatedAt: formatDateTime(new Date())
       });
 
-      await loadData(false);
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
 
       setStockMsg({ text: 'Stock updated successfully!', type: 'success' });
       setTimeout(() => {
@@ -377,8 +360,7 @@ export default function InventoryPage() {
       setDeleteStatus('loading');
       setDeleteError('');
       await deleteProduct(productId);
-      await loadData(false);
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
       setDeleteStatus('success');
       setTimeout(() => {
         setDeleteTarget(null);
@@ -406,7 +388,11 @@ export default function InventoryPage() {
           </Link>
         </div>
 
-        {/* SUMMARY CARDS */}
+        {/* SUMMARY CARDS / SKELETON ON FIRST LOAD */}
+        {loading && products.length === 0 ? (
+          <TablePageSkeleton kpis={4} rows={6} />
+        ) : (
+        <>
         <section className="inventory-summary">
           <div className="summary-card card-blue">
             <div className="card-head">
@@ -660,6 +646,8 @@ export default function InventoryPage() {
             )}
           </div>
         </section>
+        </>
+        )}
 
         {/* EDIT PRODUCT MODAL */}
         {editingProduct &&
@@ -875,6 +863,7 @@ export default function InventoryPage() {
           open={Boolean(deleteTarget)}
           title="Delete Product"
           itemName={deleteTarget?.name || ''}
+          itemImage={deleteTarget?.imageUrl || deleteTarget?.image || ''}
           description="This will permanently remove the product from your inventory catalog."
           status={deleteStatus}
           errorMessage={deleteError}

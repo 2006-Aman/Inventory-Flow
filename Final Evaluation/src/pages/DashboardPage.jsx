@@ -21,8 +21,9 @@ import {
   XCircle
 } from '@phosphor-icons/react';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts, updateProduct } from '../api/productApi.js';
-import { getSales } from '../api/salesApi.js';
+import { DashboardSkeleton } from '../components/SkeletonLoaders.jsx';
+import { updateProduct } from '../api/productApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { getChartPalette } from '../utils/chartTheme.js';
 import {
   convertCurrency,
@@ -124,9 +125,8 @@ function MiniSparkline({ data, color }) {
 }
 
 export default function DashboardPage() {
-  const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { products, sales, productsLoaded, salesLoaded, refreshAll, refreshProducts, refreshSales } = useData();
+  const loading = !productsLoaded || !salesLoaded;
   const [isLight, setIsLight] = useState(() =>
     typeof document !== 'undefined' && document.body.classList.contains('theme-light')
   );
@@ -144,23 +144,10 @@ export default function DashboardPage() {
   const [restockQty, setRestockQty] = useState(10);
   const [restockSaving, setRestockSaving] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(Array.isArray(salesList) ? salesList : []);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   useEffect(() => {
     const onTheme = (e) => {
@@ -484,8 +471,7 @@ export default function DashboardPage() {
       setRestockSaving(true);
       await updateProduct(pid, { currentStock: updatedStock, stock: updatedStock });
       setRestockProduct(null);
-      await loadData();
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
     } finally {
       setRestockSaving(false);
     }
@@ -496,7 +482,10 @@ export default function DashboardPage() {
 
   return (
     <MainLayout title="Operations Dashboard">
-      <div className="dashboard-body">
+      {loading && products.length === 0 ? (
+        <DashboardSkeleton />
+      ) : (
+        <div className="dashboard-body">
         <div className="dash-subheader-strip">
           <p className="strip-text">
             {loading
@@ -1095,7 +1084,8 @@ export default function DashboardPage() {
         <footer style={{ marginTop: 40, textAlign: 'center', color: '#64748b', fontSize: 12, paddingBottom: 20 }}>
           <p>InventoryIQ v2.0 · Inventory Intelligence</p>
         </footer>
-      </div>
+        </div>
+      )}
 
       {restockProduct &&
         createPortal(

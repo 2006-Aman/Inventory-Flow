@@ -11,8 +11,9 @@ import {
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.jsx';
 import InvoiceModal from '../components/InvoiceModal.jsx';
 import MainLayout from '../components/MainLayout.jsx';
-import { getProducts } from '../api/productApi.js';
-import { deleteSale, getSales } from '../api/salesApi.js';
+import { TablePageSkeleton } from '../components/SkeletonLoaders.jsx';
+import { deleteSale } from '../api/salesApi.js';
+import { useData } from '../context/DataContext.jsx';
 import { formatCurrency, formatDate } from '../utils/helpers.js';
 import '../styles/invoice.css';
 import '../styles/salesHistory.css';
@@ -20,9 +21,8 @@ import '../styles/salesHistory.css';
 const ITEMS_PER_PAGE = 15;
 
 export default function SalesHistoryPage() {
-  const [sales, setSales] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { sales, products, salesLoaded, refreshAll, refreshProducts, refreshSales } = useData();
+  const loading = !salesLoaded;
   const [message, setMessage] = useState({ text: '', type: '' });
 
   const [search, setSearch] = useState('');
@@ -35,29 +35,10 @@ export default function SalesHistoryPage() {
   const [deleteStatus, setDeleteStatus] = useState('idle');
   const [deleteError, setDeleteError] = useState('');
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [prods, salesList] = await Promise.all([
-        getProducts().catch(() => []),
-        getSales().catch(() => [])
-      ]);
-      setProducts(Array.isArray(prods) ? prods : []);
-      setSales(
-        (Array.isArray(salesList) ? salesList : []).sort(
-          (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
-        )
-      );
-    } catch (err) {
-      setMessage({ text: err.message || 'Unable to load sales history.', type: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    refreshProducts();
+    refreshSales();
+  }, [refreshProducts, refreshSales]);
 
   const productMap = useMemo(() => {
     const map = new Map();
@@ -129,8 +110,7 @@ export default function SalesHistoryPage() {
       setDeleteStatus('loading');
       setDeleteError('');
       await deleteSale(sid);
-      await loadData();
-      window.dispatchEvent(new Event('inventory-updated'));
+      await refreshAll(true);
       setDeleteStatus('success');
       setTimeout(() => {
         setDeleteSaleTarget(null);
@@ -236,7 +216,10 @@ export default function SalesHistoryPage() {
           </div>
         </div>
 
-        {loading && <div className="ledger-message loading">Loading sales ledger...</div>}
+        {loading && sales.length === 0 ? (
+          <TablePageSkeleton kpis={0} rows={7} />
+        ) : (
+        <>
         {message.text && <div className={`ledger-message ${message.type}`}>{message.text}</div>}
 
         <div className="table-card">
@@ -344,6 +327,8 @@ export default function SalesHistoryPage() {
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       <InvoiceModal
@@ -360,6 +345,12 @@ export default function SalesHistoryPage() {
         open={Boolean(deleteSaleTarget)}
         title="Delete Sale Record"
         itemName={deleteSaleTarget?.productName || 'Sale'}
+        itemImage={
+          (deleteSaleTarget &&
+            (productMap.get(String(deleteSaleTarget.productId?._id || deleteSaleTarget.productId || ''))?.imageUrl ||
+              deleteSaleTarget.productId?.imageUrl)) ||
+          ''
+        }
         description={`Deleting this sale will restore ${deleteSaleTarget?.quantity || 0} unit(s) back to product stock.`}
         status={deleteStatus}
         errorMessage={deleteError}
