@@ -1,19 +1,25 @@
 <p align="center">
-  <img src="CE-1/assets/logo.svg" alt="InventoryIQ Logo" width="80" />
+  <img src="Final%20Evaluation/public/logo.svg" alt="InventoryIQ Logo" width="80" />
 </p>
 
 <h1 align="center">📦 InventoryIQ — AI-Powered Inventory & Reorder Intelligence System</h1>
 
 <p align="center">
-  <em>A full-featured Inventory Management, Demand Forecasting & Reorder Point Calculation system built with pure Vanilla JavaScript, JSON-Server, and LocalStorage.</em>
+  <em>A full-stack Inventory Management, Demand Forecasting & Reorder Point Intelligence platform built with React 18, Vite, Chart.js, Node.js, Express, and MongoDB.</em>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" />
-  <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" />
-  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" />
-  <img src="https://img.shields.io/badge/JSON_Server-000?style=for-the-badge&logo=json&logoColor=white" />
+  <img src="https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
+  <img src="https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" />
+  <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white" />
+  <img src="https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white" />
   <img src="https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white" />
+</p>
+
+<p align="center">
+  <strong>Live Frontend (Vercel):</strong> <a href="https://inventory-flow-lemon.vercel.app">inventory-flow-lemon.vercel.app</a> &nbsp;|&nbsp;
+  <strong>Backend API (Render):</strong> <a href="https://inventory-backend-y8nj.onrender.com/api/health">inventory-backend-y8nj.onrender.com</a>
 </p>
 
 ---
@@ -57,53 +63,51 @@
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Structure** | HTML5 | Semantic page layouts |
-| **Styling** | Vanilla CSS3 | Dark-themed glassmorphism UI with animations |
-| **Logic** | Vanilla JavaScript (ES6+) | All business logic, DOM manipulation, charts |
-| **Backend** | JSON-Server | REST API mock server (CRUD operations) |
-| **Database** | `db.json` | Flat-file JSON database for products, sales, users, categories |
-| **Fallback** | LocalStorage | Offline data persistence when server is unavailable |
-| **Charts** | Chart.js | Line, Bar, Doughnut, Radar, Sparkline charts |
-| **Date Picker** | Flatpickr | Enhanced date selection on sales forms |
-| **Fonts** | Google Fonts | Plus Jakarta Sans, Inter, IBM Plex Mono |
+| **Frontend (`Final Evaluation/`)** | React 18, Vite 6, React Router v6 | Persistent SPA shell (`AppShell`), Context API (`AuthContext`, `DataContext`), portals, shimmer skeletons |
+| **Styling & Icons** | CSS3 (Dark & Light Themes), Phosphor Icons (`@phosphor-icons/react`) | Responsive glassmorphic UI, full-screen blurred modals, theme switching |
+| **Data Visualization** | Chart.js 4 (`react-chartjs-2`) | Line, Bar, Doughnut, Radar, Gauge, and 12 KPI Sparklines |
+| **Backend (`CE-2/`)** | Node.js, Express 4.21 | REST API, JWT auth middleware, Multer file uploads, Hybrid Forecast controller |
+| **Database** | MongoDB + Mongoose 8.9 | Persistent storage for Users, Products, Categories, and SaleRecords |
+| **Security & Uploads** | `jsonwebtoken`, `bcryptjs`, `multer` | JWT Bearer authentication, password hashing, product image uploads (`/uploads/products/`) |
+| **Phase 1 Archive (`CE-1/`)** | HTML5, CSS3, Vanilla JS (ES6+) | Original Phase 1 static multi-page frontend |
+| **Deployment** | Vercel + Render | React SPA on Vercel (`Final Evaluation`), Express API on Render |
 
 ---
 
 ## 🏗 Project Architecture
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                    InventoryIQ System                        │
-├──────────────────────────────────────────────────────────────┤
-│                                                              │
-│   ┌─────────────┐    ┌──────────────┐    ┌──────────────┐   │
-│   │  Landing     │    │   Auth       │    │   Dashboard  │   │
-│   │  Page        │───▶│  (Login/     │───▶│   (12 KPIs)  │   │
-│   │  index.html  │    │  Signup)     │    │  10+ Charts  │   │
-│   └─────────────┘    └──────────────┘    └──────┬───────┘   │
-│                                                  │           │
-│         ┌────────────────┬───────────────┬───────┤           │
-│         ▼                ▼               ▼       ▼           │
-│   ┌──────────┐    ┌──────────┐    ┌──────────┐ ┌──────────┐ │
-│   │ Products │    │  Sales   │    │ Forecast │ │ Reorder  │ │
-│   │  CRUD    │    │  Entry   │    │  Engine  │ │ Planning │ │
-│   └────┬─────┘    └────┬─────┘    └────┬─────┘ └────┬─────┘ │
-│        │               │               │            │        │
-│        ▼               ▼               ▼            ▼        │
-│   ┌──────────────────────────────────────────────────────┐   │
-│   │              API Layer (api.js)                       │   │
-│   │     productApi.js │ salesApi.js │ categoryApi.js      │   │
-│   └────────────────────────┬─────────────────────────────┘   │
-│                            │                                  │
-│              ┌─────────────┴─────────────┐                   │
-│              ▼                           ▼                    │
-│   ┌──────────────────┐       ┌───────────────────┐           │
-│   │   JSON-Server    │       │   LocalStorage    │           │
-│   │   (db.json)      │       │   (Fallback)      │           │
-│   │   Port: 3000     │       │   Browser Storage  │           │
-│   └──────────────────┘       └───────────────────┘           │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                       InventoryIQ Full Stack                         │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│   ┌──────────────┐   ┌──────────────┐   ┌────────────────────────┐   │
+│   │  Landing &   │   │  AuthContext │   │   Persistent AppShell  │   │
+│   │  Login/Signup│──▶│  JWT Session │──▶│  Sidebar + Topbar      │   │
+│   └──────────────┘   └──────────────┘   └───────────┬────────────┘   │
+│                                                     │ <Outlet />     │
+│         ┌─────────────────┬───────────────┬─────────┼─────────┐      │
+│         ▼                 ▼               ▼         ▼         ▼      │
+│   ┌──────────┐      ┌──────────┐    ┌──────────┐ ┌────────┐ ┌─────┐  │
+│   │Dashboard │      │Inventory │    │  Sales & │ │Forecast│ │Rpts │  │
+│   │12 KPIs   │      │Add/Edit/ │    │ Invoices │ │&Alerts │ │&Anly│  │
+│   │& Charts  │      │Delete    │    │          │ │        │ │     │  │
+│   └────┬─────┘      └────┬─────┘    └────┬─────┘ └───┬────┘ └──┬──┘  │
+│        └─────────────────┴───────────────┴───────────┴─────────┘     │
+│                                  │                                   │
+│                                  ▼                                   │
+│   ┌──────────────────────────────────────────────────────────────┐   │
+│   │      DataContext Cache + API Layer (src/api/apiClient.js)    │   │
+│   │   authApi │ productApi │ salesApi │ categoryApi │ forecastApi │   │
+│   └──────────────────────────────┬───────────────────────────────┘   │
+│                                  │ HTTPS + Bearer JWT                │
+│                                  ▼                                   │
+│   ┌──────────────────────────────────────────────────────────────┐   │
+│   │        CE-2 Express API + Hybrid Forecast Engine             │   │
+│   │   MongoDB (User, Product, Category, SaleRecord) + /uploads   │   │
+│   └──────────────────────────────────────────────────────────────┘   │
+│                                                                      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -112,155 +116,124 @@
 
 ### Prerequisites
 
-- **Node.js** (v16 or higher) — [Download](https://nodejs.org/)
-- A modern web browser (Chrome, Firefox, Edge)
-- A code editor (VS Code recommended)
+- **Node.js** (v18 or higher) — [Download](https://nodejs.org/)
+- A modern web browser (Chrome, Edge, Firefox)
+- Optional (for local backend): MongoDB Atlas / local MongoDB instance
 
-### Step 1: Clone the Repository
+### Option 1: Run React Frontend Locally (Connected to Deployed Render Backend)
 
 ```bash
 git clone https://github.com/2006-Aman/Inventory-Flow.git
-cd Inventory-Flow
-```
-
-### Step 2: Install Dependencies
-
-```bash
-cd phase01
+cd "Inventory-Flow/Final Evaluation"
 npm install
 ```
 
-> This installs `json-server` which acts as the backend REST API.
+Create `.env` inside `Final Evaluation/` (or copy `.env.example`):
 
-### Step 3: Start the JSON-Server (Backend)
+```env
+VITE_API_URL=https://inventory-backend-y8nj.onrender.com
+```
+
+Start the Vite development server:
 
 ```bash
-npm run server
+npm run dev
 ```
 
-This starts the API server at **`http://localhost:3000`** and watches the `data/db.json` file.
+Open **`http://localhost:5173`** in your browser.
 
-You should see output like:
+### Option 2: Run Full Stack Locally (`CE-2` Backend + `Final Evaluation` Frontend)
+
+**Terminal 1 — Backend (`CE-2/`):**
+```bash
+cd "Inventory-Flow/CE-2"
+npm install
+# Configure CE-2/.env using CE-2/.env.example (PORT=5000, MONGO_URI, JWT_SECRET)
+npm start
 ```
-JSON Server started on PORT :3000
-Resources:
-  http://localhost:3000/users
-  http://localhost:3000/categories
-  http://localhost:3000/products
-  http://localhost:3000/sales
+Backend runs at **`http://localhost:5000`** (`/api/health`).
+
+**Terminal 2 — Frontend (`Final Evaluation/`):**
+Update `Final Evaluation/.env` to:
+```env
+VITE_API_URL=http://localhost:5000
+```
+Then run:
+```bash
+cd "Inventory-Flow/Final Evaluation"
+npm run dev
 ```
 
-### Step 4: Open the Application (Frontend)
-
-Open `phase01/index.html` in your browser directly, or use **Live Server** (VS Code extension):
-
-1. Install the **Live Server** extension in VS Code
-2. Right-click on `phase01/index.html` → **"Open with Live Server"**
-3. The app opens at `http://127.0.0.1:5500/phase01/index.html`
-
-> ⚠️ **Important:** The JSON-Server (Step 3) must be running in the background while you use the app. If the server is stopped, the app automatically falls back to LocalStorage.
-
-### Quick Start Summary
-
-```
-Terminal 1 (keep running):    cd phase01 && npm run server
-Browser:                      Open index.html with Live Server
-```
+> **Production Build:** `cd "Final Evaluation" && npm run build` outputs the optimized bundle to `Final Evaluation/dist/`.
 
 ---
 
 ## 📁 Folder Structure
 
 ```
-Inventory-Reorder-System/
-└── phase01/
-    ├── index.html              # Landing page (entry point)
-    ├── login.html              # Login page
-    ├── signup.html              # Registration page
-    ├── dashboard.html           # Main dashboard (12 KPIs + 10 charts)
-    ├── add-product.html         # Add / Edit product form
-    ├── inventory.html           # Product catalog with filters
-    ├── sales.html               # Record a new sale
-    ├── sales-history.html       # View all past sales
-    ├── forecast.html            # Demand forecasting page
-    ├── reorder.html             # Reorder planning page
-    ├── reports.html             # Business performance reports
-    ├── analytics.html           # Advanced analytics
-    ├── invoices.html            # Invoice management
-    ├── profile.html             # User profile settings
-    ├── settings.html            # App settings (currency, theme)
-    ├── help.html                # Help & documentation
-    ├── api-test.html            # API testing utility
-    │
-    ├── data/
-    │   └── db.json              # Database (users, products, sales, categories)
-    │
-    ├── js/
-    │   ├── api/
-    │   │   ├── api.js           # Base API client (fetch wrapper)
-    │   │   ├── productApi.js    # Product CRUD API calls
-    │   │   ├── salesApi.js      # Sales CRUD API calls
-    │   │   ├── categoryApi.js   # Category API calls
-    │   │   └── userApi.js       # User API calls
-    │   │
-    │   ├── forecast/
-    │   │   ├── movingAverage.js  # SMA, EWMA, statistics (pure math)
-    │   │   ├── forecast.js      # Hybrid Forecast Engine (Holt, TSB, EWMA)
-    │   │   └── reorderPoint.js  # ROP calculation & stock status
-    │   │
-    │   ├── pages/
-    │   │   ├── dashboard.js     # Dashboard controller (12 KPIs + charts)
-    │   │   ├── addProduct.js    # Add/Edit product form controller
-    │   │   ├── inventory.js     # Inventory table + filters
-    │   │   ├── sales.js         # Sales entry controller
-    │   │   ├── salesHistory.js  # Sales history table
-    │   │   ├── forecast.js      # Forecast page controller
-    │   │   ├── reorder.js       # Reorder planning controller
-    │   │   ├── reports.js       # Reports & analytics controller
-    │   │   ├── analytics.js     # Advanced analytics controller
-    │   │   ├── invoices.js      # Invoice controller
-    │   │   ├── profile.js       # Profile page controller
-    │   │   └── settings.js      # Settings controller
-    │   │
-    │   ├── storage/
-    │   │   └── storage.js       # LocalStorage controller (offline fallback)
-    │   │
-    │   ├── components/
-    │   │   ├── sidebar.js       # Sidebar navigation component
-    │   │   ├── topbar.js        # Top bar with search & notifications
-    │   │   ├── toast.js         # Toast notification system
-    │   │   ├── modal.js         # Modal dialog component
-    │   │   └── alerts.js        # Alert banner component
-    │   │
-    │   ├── utils/
-    │   │   ├── helpers.js       # Utility functions
-    │   │   ├── formatters.js    # Currency & date formatters
-    │   │   └── validation.js    # Form validation utilities
-    │   │
-    │   ├── app.js               # App initialization
-    │   ├── config.js             # Configuration constants
-    │   ├── landing.js            # Landing page animations
-    │   └── transition.js         # Page transition effects
-    │
-    ├── css/
-    │   ├── variables.css         # CSS custom properties (colors, spacing)
-    │   ├── style.css             # Global styles
-    │   ├── dashboard.css         # Dashboard-specific styles
-    │   ├── landing.css           # Landing page styles
-    │   ├── inventory.css         # Inventory page styles
-    │   ├── sales.css             # Sales page styles
-    │   ├── forecast.css          # Forecast page styles
-    │   ├── reorder.css           # Reorder page styles
-    │   ├── reports.css           # Reports page styles
-    │   ├── analytics.css         # Analytics page styles
-    │   └── ... (more CSS files)
-    │
-    ├── assets/
-    │   ├── logo.svg              # App logo
-    │   ├── icons/                # UI icons
-    │   └── images/               # Static images
-    │
-    └── package.json              # npm config (json-server dependency)
+Inventory-Flow/
+├── Final Evaluation/               # React 18 + Vite 6 Production SPA
+│   ├── public/
+│   │   └── logo.svg                # Favicon & brand mark
+│   ├── src/
+│   │   ├── api/
+│   │   │   ├── apiClient.js        # Fetch wrapper with JWT header & response unwrapping
+│   │   │   ├── authApi.js          # Login, register, getMe, profile/password APIs
+│   │   │   ├── productApi.js       # Product CRUD + FormData image upload
+│   │   │   ├── salesApi.js         # Sales CRUD & /api/sales/stats
+│   │   │   ├── categoryApi.js      # Category CRUD
+│   │   │   ├── forecastApi.js      # /api/forecast, /alerts, /product/:id, /simulate
+│   │   │   └── userApi.js          # User profile endpoints
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx     # JWT session state & auth actions
+│   │   │   └── DataContext.jsx     # Shared cache, request deduplication & sync
+│   │   ├── components/
+│   │   │   ├── AppShell.jsx        # Persistent Sidebar + Topbar + <Outlet /> + progress bar
+│   │   │   ├── MainLayout.jsx      # Page title registration wrapper
+│   │   │   ├── ProtectedRoute.jsx  # Auth route guard
+│   │   │   ├── Sidebar.jsx         # Navigation menu, alert badge & forecast engine ring
+│   │   │   ├── Topbar.jsx          # Search, live clock, theme toggle, notifications, user menu
+│   │   │   ├── InvoiceModal.jsx    # Printable GST tax invoice preview modal (createPortal)
+│   │   │   ├── ConfirmDeleteModal.jsx # Blurred delete modal with product image, loader & tick
+│   │   │   └── SkeletonLoaders.jsx # Amazon-style shimmer loading skeletons
+│   │   ├── pages/
+│   │   │   ├── LandingPage.jsx     # Animated splash & entry redirect
+│   │   │   ├── LoginPage.jsx       # Sign in with demo credentials support
+│   │   │   ├── SignupPage.jsx      # User registration
+│   │   │   ├── DashboardPage.jsx   # 12 KPIs, sparklines, 5 charts, bubbles, low stock table
+│   │   │   ├── InventoryPage.jsx   # Catalog table, filters, Edit/Stock/Delete modals
+│   │   │   ├── AddProductPage.jsx  # Add/Edit product + Multer image upload + live ROP preview
+│   │   │   ├── SalesPage.jsx       # Record POS sale + Today's performance
+│   │   │   ├── SalesHistoryPage.jsx# Sales ledger, filters, CSV export, Invoice & Delete modals
+│   │   │   ├── InvoicesPage.jsx    # Tax invoice directory & printable PDF preview
+│   │   │   ├── ReorderPage.jsx     # Stock health KPIs, reorder alerts & instant restock modal
+│   │   │   ├── ForecastPage.jsx    # Hybrid forecast charts, What-If Simulator & CSV export
+│   │   │   ├── AnalyticsPage.jsx   # Valuation, turnover, day-of-week & stock health charts
+│   │   │   ├── ReportsPage.jsx     # Custom date range P&L reports & CSV export
+│   │   │   ├── ProfilePage.jsx     # Account profile & password management
+│   │   │   ├── SettingsPage.jsx    # Store preferences, tax/currency, JSON backup/restore
+│   │   │   └── HelpPage.jsx        # Interactive FAQ & documentation
+│   │   ├── styles/                 # Scoped page CSS + dark/light theme variables
+│   │   └── utils/                  # forecastEngine.js, reorderPoint.js, helpers.js, chartTheme.js
+│   ├── .env.example
+│   ├── package.json
+│   ├── vercel.json                 # SPA rewrite rules for Vercel
+│   └── vite.config.js
+│
+├── CE-2/                           # Phase 2 Backend (Node.js + Express + MongoDB)
+│   ├── config/db.js                # MongoDB connection setup
+│   ├── controllers/                # auth, product, sale, category, forecast, user controllers
+│   ├── middleware/                 # authMiddleware (protect/optionalAuth), uploadMiddleware (Multer)
+│   ├── models/                     # User, Product, Category, SaleRecord Mongoose schemas
+│   ├── routes/                     # REST endpoints (/api/auth, /products, /sales, /categories, /forecast, /users)
+│   ├── test/                       # Automated API & Phase 2 tests
+│   ├── uploads/                    # Multer uploaded product images
+│   ├── server.js                   # Express server + CORS + initial demo seeding
+│   └── package.json
+│
+├── CE-1/                           # Phase 1 Legacy Vanilla HTML/CSS/JS Frontend
+├── vercel.json
+└── README.md
 ```
 
 ---
@@ -271,31 +244,30 @@ Inventory-Reorder-System/
 
 ```mermaid
 flowchart TB
-    A["🌐 Open index.html<br/>(Landing Page)"] --> B{"User has account?"}
-    B -->|No| C["📝 Sign Up<br/>(signup.html)"]
-    B -->|Yes| D["🔐 Login<br/>(login.html)"]
+    A["🌐 Open /<br/>(LandingPage.jsx)"] --> B{"Authenticated?"}
+    B -->|No| C["🔐 Login / Signup<br/>(/login, /signup)"]
+    B -->|Yes| D["📊 Dashboard<br/>(/dashboard via AppShell)"]
     C --> D
-    D --> E["📊 Dashboard<br/>(dashboard.html)"]
 
-    E --> F["➕ Add Product"]
-    E --> G["📋 View Inventory"]
-    E --> H["💰 Record Sale"]
-    E --> I["📈 Demand Forecast"]
-    E --> J["🔔 Reorder Planning"]
-    E --> K["📑 Reports"]
-    E --> L["🧠 Analytics"]
+    D --> F["➕ Add Product (/add-product)"]
+    D --> G["📋 Inventory (/inventory)"]
+    D --> H["💰 Record Sale (/sales)"]
+    D --> I["📈 Demand Forecast (/forecast)"]
+    D --> J["🔔 Reorder Alerts (/reorder)"]
+    D --> K["📑 Reports (/reports)"]
+    D --> L["🧠 Analytics (/analytics)"]
 
     F --> G
-    H --> M["Stock Auto-Decrements"]
+    H --> M["MongoDB Stock Auto-Decrements"]
     M --> N{"Stock ≤ Reorder Point?"}
     N -->|Yes| O["⚠️ Reorder Alert Triggered"]
     N -->|No| P["✅ Stock Healthy"]
     O --> J
-    J --> Q["📦 Restock Product"]
+    J --> Q["📦 Instant Restock Modal"]
     Q --> G
 
     style A fill:#0ea5e9,color:#fff
-    style E fill:#6366f1,color:#fff
+    style D fill:#6366f1,color:#fff
     style O fill:#ef4444,color:#fff
     style P fill:#22c55e,color:#fff
 ```
@@ -304,31 +276,28 @@ flowchart TB
 
 ```mermaid
 flowchart TD
-    A["Open Sales Page<br/>(sales.html)"] --> B["Select Product<br/>from Dropdown"]
+    A["Open Sales Page (/sales)"] --> B["Select Product from Cached DataContext"]
     B --> C["Product Info Card Shows:<br/>Price, Stock, Profit/Unit, Status"]
-    C --> D["Enter Quantity"]
+    C --> D["Enter Quantity & Payment Method"]
     D --> E["Live Total Calculates:<br/>Total = Selling Price × Quantity<br/>Profit = (Selling - Cost) × Quantity"]
-    E --> F["Enter Customer Name<br/>(Optional)"]
-    F --> G["Select Date<br/>(Flatpickr Calendar)"]
-    G --> H["Click 'Complete Sale'"]
+    E --> F["Click 'Complete & Save Sale'"]
 
-    H --> I{"Validation Checks"}
-    I -->|"Quantity = 0"| J["❌ Error: Quantity must be ≥ 1"]
-    I -->|"Qty > Stock"| K["❌ Error: Insufficient Stock"]
-    I -->|"Valid ✅"| L["Create Sale Record"]
+    F --> G{"Client + Server Validation"}
+    G -->|"Qty ≤ 0"| H["❌ Error: Quantity must be ≥ 1"]
+    G -->|"Qty > Stock"| I["❌ 400 Error: Insufficient Inventory"]
+    G -->|"Valid ✅"| J["POST /api/sales (CE-2 Express + MongoDB)"]
 
-    L --> M["POST /sales<br/>(JSON-Server API)"]
-    M --> N["Save to LocalStorage<br/>(Backup)"]
-    N --> O["Decrement Product Stock<br/>newStock = currentStock - quantity"]
-    O --> P["Update Stock Status<br/>via calculateStockStatus()"]
-    P --> Q["PUT /products/:id<br/>(Update API)"]
-    Q --> R["✅ Sale Complete!<br/>UI Refreshes"]
+    J --> K["Deduct Product.currentStock in MongoDB"]
+    K --> L["Create SaleRecord + Invoice Number"]
+    L --> M["Check Reorder Point & Return Alert Status"]
+    M --> N["refreshAll(true) Syncs DataContext & Sidebar Badge"]
+    N --> O["✅ Sale Complete!"]
 
     style A fill:#8b5cf6,color:#fff
-    style H fill:#0ea5e9,color:#fff
-    style R fill:#22c55e,color:#fff
-    style J fill:#ef4444,color:#fff
-    style K fill:#ef4444,color:#fff
+    style F fill:#0ea5e9,color:#fff
+    style O fill:#22c55e,color:#fff
+    style H fill:#ef4444,color:#fff
+    style I fill:#ef4444,color:#fff
 ```
 
 ### 3. Forecast Engine Pipeline
@@ -367,50 +336,45 @@ flowchart TD
     style R fill:#0ea5e9,color:#fff
 ```
 
-### 4. Data Storage Strategy
+### 4. Data Caching & Shell Strategy
 
 ```mermaid
 flowchart LR
-    A["User Action<br/>(Add/Edit/Delete)"] --> B{"JSON-Server<br/>Running?"}
-    B -->|"Yes ✅"| C["API Call<br/>(fetch → localhost:3000)"]
-    B -->|"No ❌"| D["Catch Error"]
-
-    C --> E["Update db.json"]
-    C --> F["Also Save to<br/>LocalStorage (Backup)"]
-
-    D --> G["Fallback:<br/>Save to LocalStorage Only"]
-
-    E --> H["Data Persisted ✅"]
-    F --> H
-    G --> H
+    A["Route Navigation / User Action"] --> B{"Cached in DataContext<br/>& Fresh?"}
+    B -->|"Yes ✅"| C["Instant Render<br/>(Zero Sidebar Reload)"]
+    B -->|"First Load ⏳"| D["Amazon-Style Shimmer<br/>Skeletons"]
+    D --> E["Deduplicated API Call<br/>(CE-2 + MongoDB)"]
+    E --> F["Populate Cache & Render ✅"]
+    A -->|"Mutation (Add/Edit/Sale/Delete)"| G["Invalidate & Sync<br/>refreshAll(true)"]
+    G --> F
 
     style B fill:#6366f1,color:#fff
     style C fill:#22c55e,color:#fff
-    style G fill:#f59e0b,color:#000
+    style D fill:#0ea5e9,color:#fff
 ```
 
 ---
 
 ## 📄 Pages & Features
 
-| # | Page | File | Description |
-|---|------|------|-------------|
-| 1 | **Landing Page** | `index.html` | Animated hero section with feature highlights |
-| 2 | **Login** | `login.html` | User authentication with email/password |
-| 3 | **Sign Up** | `signup.html` | New user registration |
-| 4 | **Dashboard** | `dashboard.html` | 12 KPI cards, 10+ charts, live clock, recent sales |
-| 5 | **Add Product** | `add-product.html` | Product form with live preview, auto SKU/barcode |
-| 6 | **Inventory** | `inventory.html` | Full product catalog with search, filters, pagination |
-| 7 | **Record Sale** | `sales.html` | Sale entry with live total calculation |
-| 8 | **Sales History** | `sales-history.html` | Complete sales log with date filters |
-| 9 | **Demand Forecast** | `forecast.html` | AI forecast engine results, charts, CSV export |
-| 10 | **Reorder Planning** | `reorder.html` | Products needing reorder, recommended quantities |
-| 11 | **Reports** | `reports.html` | Revenue, profit, orders analytics with date ranges |
-| 12 | **Analytics** | `analytics.html` | Advanced business analytics & trends |
-| 13 | **Invoices** | `invoices.html` | Invoice generation & management |
-| 14 | **Profile** | `profile.html` | User profile editor |
-| 15 | **Settings** | `settings.html` | Currency, theme, preferences |
-| 16 | **Help** | `help.html` | In-app documentation & FAQ |
+| # | Page | Route | Component (`Final Evaluation/src/pages/`) | Description |
+|---|------|-------|-------------------------------------------|-------------|
+| 1 | **Landing Page** | `/` | `LandingPage.jsx` | Animated splash & smart auth redirect |
+| 2 | **Login** | `/login` | `LoginPage.jsx` | JWT login with demo credentials |
+| 3 | **Sign Up** | `/signup` | `SignupPage.jsx` | New user registration |
+| 4 | **Dashboard** | `/dashboard` | `DashboardPage.jsx` | 12 KPIs, sparklines, 5 Chart.js charts, category bubbles, low stock table |
+| 5 | **Inventory** | `/inventory` | `InventoryPage.jsx` | Product catalog with filters, Edit, Stock & Delete modals |
+| 6 | **Add Product** | `/add-product` | `AddProductPage.jsx` | Product form with Multer image upload, auto SKU/barcode & live preview |
+| 7 | **Record Sale** | `/sales` | `SalesPage.jsx` | POS sale entry with live total & stock validation |
+| 8 | **Sales History** | `/sales-history` | `SalesHistoryPage.jsx` | Sales ledger, search/date filters, CSV export, Invoice & Delete modals |
+| 9 | **Invoices** | `/invoices` | `InvoicesPage.jsx` | Itemized GST tax invoice ledger & printable PDF modal |
+| 10 | **Reorder Alerts** | `/reorder` | `ReorderPage.jsx` | Stock health KPIs, stockout countdown & instant restock modal |
+| 11 | **Demand Forecast** | `/forecast` | `ForecastPage.jsx` | Hybrid forecast results, What-If Simulator & CSV export |
+| 12 | **Analytics** | `/analytics` | `AnalyticsPage.jsx` | Valuation, turnover, day-of-week & stock health analytics |
+| 13 | **Reports** | `/reports` | `ReportsPage.jsx` | P&L KPIs, daily/category charts, monthly & top products tables |
+| 14 | **Profile** | `/profile` | `ProfilePage.jsx` | Account profile & password management |
+| 15 | **Settings** | `/settings` | `SettingsPage.jsx` | Currency, tax rate, theme toggle, JSON backup/restore |
+| 16 | **Help** | `/help` | `HelpPage.jsx` | In-app documentation & FAQ |
 
 ---
 
@@ -633,83 +597,37 @@ Before forecasting, extreme spikes are capped using **Median Absolute Deviation*
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant UI as Browser (HTML/JS)
-    participant API as API Layer
-    participant JS as JSON-Server
-    participant DB as db.json
-    participant LS as LocalStorage
+    participant UI as React SPA (Final Evaluation)
+    participant DC as DataContext Cache
+    participant API as Express API (CE-2)
+    participant DB as MongoDB
 
-    U->>UI: Add Product / Record Sale
-    UI->>API: POST /products or /sales
-    API->>JS: HTTP Request
-    JS->>DB: Write to db.json
-    DB-->>JS: Success Response
-    JS-->>API: JSON Response
-    API-->>UI: Data Returned
-    UI->>LS: Also Save to LocalStorage (backup)
-    UI-->>U: ✅ Success Message
+    U->>UI: Login / Open App
+    UI->>API: POST /api/auth/login
+    API->>DB: Verify User (bcryptjs)
+    DB-->>API: User Document
+    API-->>UI: Signed JWT Token
+    UI->>DC: Preload Products, Sales, Categories, Forecast
+    DC->>API: GET /api/products, /api/sales, /api/categories, /api/forecast
+    API->>DB: Query Scoped Documents
+    DB-->>API: Results
+    API-->>DC: JSON Payload
+    DC-->>UI: Instant Cached Render Across All Routes
 
-    Note over UI,LS: If JSON-Server is offline...
-    U->>UI: Any Action
-    UI->>API: POST request
-    API-->>UI: ❌ Network Error (catch)
-    UI->>LS: Fallback → Save to LocalStorage
-    UI-->>U: ✅ Still works (offline mode)
+    U->>UI: Record Sale / Edit / Restock / Delete
+    UI->>API: POST / PUT / DELETE with Bearer JWT
+    API->>DB: Atomic Stock Check & Update
+    DB-->>API: Updated Document
+    API-->>UI: Response + Alert Status
+    UI->>DC: refreshAll(true)
 ```
 
-### Database Schema (db.json)
+### MongoDB Models (`CE-2/models/`)
 
-```json
-{
-  "users": [
-    {
-      "id": "1",
-      "firstName": "Aman",
-      "lastName": "Sharma",
-      "email": "admin@inventoryflow.com",
-      "password": "admin123",
-      "role": "System Administrator",
-      "organization": "InventoryIQ Systems"
-    }
-  ],
-  "categories": [
-    {
-      "id": "1",
-      "name": "Electronics",
-      "description": "Electronic products",
-      "status": "Active"
-    }
-  ],
-  "products": [
-    {
-      "id": "prod_001",
-      "name": "Wireless Mouse",
-      "category": "Electronics",
-      "sku": "E-WM7291",
-      "stock": 45,
-      "costPrice": 350,
-      "sellingPrice": 699,
-      "minimumStock": 5,
-      "safetyStock": 10,
-      "leadTime": 3,
-      "status": "In Stock"
-    }
-  ],
-  "sales": [
-    {
-      "id": "sale_001",
-      "productId": "prod_001",
-      "productName": "Wireless Mouse",
-      "quantity": 3,
-      "sellingPrice": 699,
-      "costPrice": 350,
-      "profit": 1047,
-      "customer": "Walk-in Customer",
-      "date": "2026-08-19 14:30"
-    }
-  ]
-}
-```
+- **`User` (`User.js`):** `firstName`, `lastName`, `name`, `email`, `password` (hashed via `bcryptjs`), `role` (`admin` / `user`)
+- **`Category` (`Category.js`):** `name`, `description`, `status` (auto-synced when creating products with new categories)
+- **`Product` (`Product.js`):** `name`, `sku` (unique), `barcode`, `currentStock`, `minimumStock`, `leadTimeDays`, `safetyStock`, `reorderPoint`, `price`, `costPrice`, `category`, `supplier`, `imageUrl`, `createdBy` + virtuals (`stock`, `sellingPrice`, `leadTime`, `status`)
+- **`SaleRecord` (`SaleRecord.js`):** `productId`, `productName`, `productSku`, `quantity`, `sellingPrice`, `totalAmount`, `date`, `paymentMethod`, `customerName`, `invoiceNumber`, `createdBy`
 
 ---
 
@@ -939,27 +857,20 @@ Avg Order Value:  ₹7,495
 
 ---
 
-## 🔌 API Endpoints
+## 🔌 API Endpoints (`CE-2`)
 
-The JSON-Server automatically generates REST endpoints from `db.json`:
+| Group | Method & Endpoint | Description |
+|-------|-------------------|-------------|
+| **Health** | `GET /api/health` | Server & MongoDB connection health check |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | JWT registration, login, and session verification |
+| **Products** | `GET /api/products`, `GET /api/products/:id`, `POST /api/products`, `PUT /api/products/:id`, `DELETE /api/products/:id` | Product CRUD with search/filter & Multer image upload (`image`) |
+| **Sales** | `GET /api/sales`, `GET /api/sales/stats`, `GET /api/sales/:id`, `POST /api/sales`, `DELETE /api/sales/:id` | Stock-validated sale creation & stock-restoring deletion |
+| **Categories** | `GET /api/categories`, `GET /api/categories/:id`, `POST /api/categories`, `PUT /api/categories/:id`, `DELETE /api/categories/:id` | Category CRUD |
+| **Forecast** | `GET /api/forecast`, `GET /api/forecast/alerts`, `GET /api/forecast/product/:id`, `POST /api/forecast/simulate` | Hybrid forecast overview, active reorder alerts & What-If Simulator |
+| **Users** | `GET /api/users`, `GET /api/users/:id`, `POST /api/users`, `PUT /api/users/:id` | User profile management |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/products` | Get all products |
-| `GET` | `/products/:id` | Get single product |
-| `POST` | `/products` | Create new product |
-| `PUT` | `/products/:id` | Update product |
-| `DELETE` | `/products/:id` | Delete product |
-| `GET` | `/sales` | Get all sales |
-| `GET` | `/sales/:id` | Get single sale |
-| `POST` | `/sales` | Create new sale |
-| `PUT` | `/sales/:id` | Update sale |
-| `DELETE` | `/sales/:id` | Delete sale |
-| `GET` | `/categories` | Get all categories |
-| `GET` | `/users` | Get all users |
-| `POST` | `/users` | Register new user |
-
-**Base URL:** `http://localhost:3000`
+**Deployed Base URL:** `https://inventory-backend-y8nj.onrender.com`  
+**Local Base URL:** `http://localhost:5000`
 
 ---
 
@@ -967,39 +878,37 @@ The JSON-Server automatically generates REST endpoints from `db.json`:
 
 | Email | Password | Role |
 |-------|----------|------|
-| `admin@inventoryflow.com` | `admin123` | System Administrator |
+| `demo@inventoryflow.com` | `password123` | Demo Admin (Pre-filled on `/login`) |
+| `admin@inventoryflow.com` | `password123` | System Administrator |
 
 ---
 
 ## 🧩 Key Technical Details
 
-### Multi-User Isolation
+### Multi-User Isolation & Auth
+- Authenticated via JWT (`Authorization: Bearer <token>`) stored in `sessionStorage` (`AuthContext.jsx`)
+- Standard users see only their own products and sales (`createdBy: req.user._id`)
+- Demo/Admin accounts (`demo@inventoryflow.com`, `admin@inventoryflow.com`) include shared/demo catalog items
 
-- Each registered user gets their own **isolated data scope**
-- Products, sales, and categories are filtered by `userId` / `userEmail`
-- The admin account (`admin@inventoryflow.com`) sees shared/demo data
-- LocalStorage keys are namespaced per user: `inventory_products_{userId}`
-
-### Offline-First Architecture
-
-- All API calls have try-catch wrappers
-- On API failure → data is saved/read from LocalStorage
-- The **Server Status** indicator shows: 🟢 Connected / 🔴 Offline
-- Full functionality works even without JSON-Server running
+### Persistent SPA Shell, Caching & UX
+- **Zero Sidebar Reload:** `AppShell.jsx` keeps `Sidebar` and `Topbar` mounted around `<Outlet />` across all 13 protected routes
+- **DataContext Caching:** Deduplicates concurrent requests and serves cached data immediately on navigation, auto-refreshing on mutations
+- **Amazon-Style Shimmer Skeletons:** `SkeletonLoaders.jsx` displays animated shimmer placeholders during cold backend loads alongside a top route progress bar
+- **Full-Screen Blurred Modals:** `Edit Product`, `Update Stock`, `InvoiceModal`, `Reorder Restock`, and `ConfirmDeleteModal` (with product image, loading spinner, and green tick state) render via `ReactDOM.createPortal` onto `document.body`
 
 ### Chart.js Visualizations (Dashboard)
 
 | # | Chart | Type | Data Source |
 |---|-------|------|-------------|
-| 1 | Revenue & Demand Trend | Line (dual axis) | Daily sales aggregation |
-| 2 | Top Selling Products | Progress bars | Sales quantity per product |
+| 1 | Revenue & Demand Trend | Line (dual axis) | Daily sales revenue & units |
+| 2 | Top Selling Products | Progress bars | Top 5 products by units sold |
 | 3 | Stock Health Gauge | Doughnut (180°) | Healthy stock ratio % |
-| 4 | Monthly Sales | Vertical bar | Monthly revenue aggregation |
+| 4 | Monthly Sales | Vertical bar | Last 6 months revenue |
 | 5 | Category Valuation | Radar | Stock value by category |
-| 6 | Category Bubbles | Animated orbit | Category value distribution |
-| 7 | Forecast vs. Actual | Line (dual) | 14-day actual vs. 3-day MA |
-| 8 | Recent Sales Timeline | Feed list | Latest 5 transactions |
-| 9 | 12× Sparklines | Mini line charts | One per KPI card |
+| 6 | Category Bubbles | Orbit bubbles | Category sales share & revenue |
+| 7 | Forecast vs. Actual | Line (dual) | Actual sales vs. moving average |
+| 8 | Recent Sales Timeline | Scrollable feed | Latest 12 transactions |
+| 9 | 12× Sparklines | Mini line charts | 7-day trend per KPI card |
 
 
 
